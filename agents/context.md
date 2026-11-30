@@ -84,26 +84,27 @@ CONTACTS_CSV=data/contacts.csv. Never read app .env or inherit SMTP credentials.
 
 Hard cap five attempted contacts/channel/local day across reruns, including
 failures/reservations. No weekday/hour gate. Saved UTC timestamps use their
-Africa/Johannesburg date for eligibility; future dates wait, blank dates hold.
-No date allocation/daemon. Canonical dates/history are unchanged: 30 email slots
-across 23-27 and 30 Nov 2026; 613 blank dates. On Nov 23 the owner sent email;
-read-only counts show five email attempts/sent and zero SMS. Preserve this history.
+Africa/Johannesburg date for eligibility. Task 110 randomly selects due contacts;
+when no emails are due, it selects eligible blank-date emails up to the remaining
+daily cap and saves the attempt date. Future dates wait; blank SMS dates hold.
+No daemon. At the 28 Nov read-only check: 25 emails sent, five more reserved for
+30 Nov, 613 blank email dates and five SMS sent that day. Preserve live history.
 
 Opaque contact groups are owner-confirmed only. Any group email takes priority;
 the owner explicitly confirmed all 917 phone rows for trial and requested sending
 readiness. Stable per-phone groups and SMS due dates are now populated. Existing
 mobile-type validation permits 839; 78 non-mobile/unsupported numbers stay held.
-No inferred names/organisations or automatic
-follow-up/fallback. Task 109 is approved/implemented: owner-installed SMSGate Local
+No inferred names/organisations or automatic SMS follow-up/channel switching.
+Task 109 is approved/implemented: owner-installed SMSGate Local
 Server, private Wi-Fi IPv4 URL and Basic username/password in existing .env. No
 API key/Device ID. Base URLs use /messages (installed schema HTTP 202); explicit
 legacy /message stays literal. --channel sms needs no SMTP and sends no email;
 normal all mode can use both live channels. Mock and real histories stay isolated.
 Stable gateway IDs and unknown/conflict holds prevent automatic resubmission.
-Accepted/queued receipts are not handset delivery proof. No SMS was sent by the
-agent. Five are due for the owner's next SMS-only invocation; daily cap stays
-five. Preserve working credentials and email history. Newly imported contacts
-still need owner confirmation/dates; current trial confirmation is not an
+Accepted/queued receipts are not handset delivery proof. The agent has not sent
+real messages; the owner runs the daily sender. Preserve working credentials and
+all contact history. Newly imported phones still need owner confirmation/dates;
+current trial confirmation is not an
 automatic inference feature. The endpoint was normalized to /messages.
 
 Configured remote SMTP requires credentials and verified STARTTLS/implicit TLS;

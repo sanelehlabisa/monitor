@@ -1,4 +1,4 @@
-"""Send due CSV contacts using research .env, at most five per channel/day."""
+"""Send eligible CSV contacts using research .env, at most five per channel/day."""
 
 import argparse
 import base64
@@ -14,6 +14,7 @@ import json
 import ipaddress
 import os
 from pathlib import Path
+import random
 import smtplib
 import re
 import ssl
@@ -552,10 +553,13 @@ def require_test_csv(path: Path, rows: list[Row]) -> None:
             raise RegisterError("Local delivery requires fictional example.invalid fixture provenance.")
 
 
-def due(row: Row, channel: str, rows: list[Row], now: datetime) -> bool:
+def due(row: Row, channel: str, rows: list[Row], now: datetime, *, allow_unscheduled: bool = False) -> bool:
     scheduled = parse_timestamp(row[f"{channel}_scheduled_at"])
-    return (row[f"{channel}_status"] in {"new", "scheduled"} and scheduled is not None
-            and scheduled.astimezone(LOCAL).date() <= now.astimezone(LOCAL).date()
+    scheduled_day = scheduled.astimezone(LOCAL).date() if scheduled else None
+    schedule_ok = (scheduled_day is not None and scheduled_day <= now.astimezone(LOCAL).date()
+                   or allow_unscheduled and channel == "email" and scheduled_day is None)
+    return (row[f"{channel}_status"] in {"new", "scheduled"}
+            and schedule_ok
             and int(row[f"{channel}_attempts"]) < MAX_ATTEMPTS
             and local_day(row[f"{channel}_last_attempt_at"]) != now.astimezone(LOCAL).date()
             and not held_reason(row, channel, rows))
@@ -632,9 +636,12 @@ def run_messages(path: Path, *, port: int = 1026, sender: str = "research@exampl
                 now = clock()
                 if day_usage(store.rows, channel, now) >= DAILY_CAP:
                     break
-                if not due(row, channel, store.rows, now):
+                fallback_email = channel == "email" and not row["email_scheduled_at"]
+                if not due(row, channel, store.rows, now, allow_unscheduled=fallback_email):
                     continue
                 store.check_unchanged()
+                if fallback_email:
+                    row["email_scheduled_at"] = timestamp(now)
                 row[f"{channel}_status"] = "sending"
                 row[f"{channel}_attempts"] = str(int(row[f"{channel}_attempts"]) + 1)
                 row[f"{channel}_last_attempt_at"] = timestamp(now)
@@ -780,15 +787,20 @@ def check_setup() -> int:
 
 def due_candidates(rows: list[Row], channel: str, now: datetime) -> list[Row]:
     remaining = max(0, DAILY_CAP - day_usage(rows, channel, now))
-    ordered = sorted(rows, key=lambda row: (
-        parse_timestamp(row[f"{channel}_scheduled_at"]) or datetime.max.replace(tzinfo=UTC), int(row["id"])))
+    if not remaining:
+        return []
+    eligible = [row for row in rows if due(row, channel, rows, now)]
+    if channel == "email" and not eligible:
+        eligible = [row for row in rows if not row["email_scheduled_at"]
+                    and due(row, channel, rows, now, allow_unscheduled=True)]
+    random.shuffle(eligible)
     selected: list[Row] = []
     groups: set[str] = set()
-    for row in ordered:
+    for row in eligible:
         if len(selected) >= remaining:
             break
         group = row["contact_group"].strip()
-        if due(row, channel, rows, now) and (not group or group not in groups):
+        if not group or group not in groups:
             selected.append(row)
             if group:
                 groups.add(group)
@@ -803,7 +815,7 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--local-test", action="store_true", help="fictional CSV under data/local-test/ only")
     mode.add_argument("--check-setup", action="store_true", help="read-only SMTP or SMSGate setup check; no messages")
     mode.add_argument("--mock-sms-api", action="store_true", help="run a capture-only SMS HTTP service")
-    parser.add_argument("--csv", help="override .env CONTACTS_CSV; never allocates schedules")
+    parser.add_argument("--csv", help="override .env CONTACTS_CSV; blank-date fallback may schedule eligible emails")
     parser.add_argument("--channel", choices=("all", *CHANNELS), default="all")
     parser.add_argument("--mailpit-port", type=int, default=1026)
     parser.add_argument("--mock-sms-port", type=int, help="explicit loopback SMS API port; otherwise offline mock")

@@ -553,6 +553,7 @@ The pending queue remains visible; a bounded run is not complete web coverage.
 | 71.10.4 | Configured SMTP and five/day cap | Task 108 verified |
 | 71.11 | Sender/TLS/DNS readiness | Provider/signing remain unverified |
 | 71.10.6 | Android SMSGate adapter | [Task 109 results](../../../agents/work/109-android-sms-gateway/changes.md), verified |
+| 71.10.8 | Random daily selection | [Task 110 results](../../../agents/work/110-random-daily-outreach/changes.md), verified |
 | 71.8 | Survey | Later |
 
 Two Python scripts remain: `pipeline.py` collects/imports; `send_due_messages.py`
@@ -697,8 +698,11 @@ uses offline capture. Changing SMS configuration never resets sent email history
 - No working-hour or weekday restriction. Weekends, mornings and nights work.
 - Saved `email_scheduled_at` / `sms_scheduled_at` values are aware UTC timestamps,
   but eligibility uses their **Africa/Johannesburg calendar date**. A contact
-  scheduled today is due regardless of its old clock time. Future dates wait;
-  blank dates hold. The runner never assigns or rewrites dates.
+  scheduled today is due regardless of its old clock time. Eligible due contacts
+  are selected randomly. If no emails are due, the sender randomly chooses up to
+  the remaining daily cap from eligible emails with blank dates, even on weekends.
+  It records today's date as each fallback attempt starts. Future dates wait;
+  blank SMS dates hold. Existing dates are not rewritten.
 - A successful row never sends again. Persist `sending` before transport and
   save outcomes immediately. Interrupted/unknown acceptance stays held for
   manual review; it is never automatically resent. SMTP acceptance stays sent
@@ -708,13 +712,12 @@ uses offline capture. Changing SMS configuration never resets sent email history
   short delay and a fresh input check each time; persistent failure stops further
   submissions. These retries do not repeat network delivery.
 
-The real CSV currently contains **643 emails and 917 phones**. Thirty emails are
-reserved across 23-27 and 30 November 2026, five per date; 613 have blank dates
-and remain held. The owner sent five emails on 23 November; that history is
-preserved. No real SMS was sent by the agent. All 917 phone records now have the
-owner-authorized groups/dates; overdue eligible phones can fill the five/day
-budget on later runs. There is no hardcoded batch expiration. Later email batches
-and new contacts require setting their dates in the CSV.
+At the 28 November 2026 read-only check, the real CSV had **643 emails and 917
+phones**, 25 sent emails and 613 blank email dates. Five email reservations remain
+for 30 November. The owner sent five SMS that day. This task did not edit that
+CSV or submit messages. All 917 phone rows have owner-authorized groups/dates;
+mobile validation and existing holds still apply. Newly collected phone contacts
+need confirmation and dates before SMS can be selected.
 
 ### Contact methods and editable wording
 
@@ -758,5 +761,5 @@ Historical work: [Task 105](../../../agents/work/105-local-email-scheduling/chan
 [107 cleanup](../../../agents/work/107-recover-context-emails/changes.md).
 [Task 108](../../../agents/work/108-configured-research-sender/changes.md) verifies
 configured delivery with fictional captures and controlled TLS/auth doubles.
-The Task 109 adapter supports the configured Local Server. Real recipient
-selection/scheduling is an owner action; the survey remains deferred.
+The Task 109 adapter supports the configured Local Server. Task 110 adds random
+selection and blank-date email fallback; the survey remains deferred.
