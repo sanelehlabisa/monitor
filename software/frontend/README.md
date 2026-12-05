@@ -5,8 +5,8 @@ management and manual kWh history. It restores cookie sessions through
 `/api/me`, supports email/code/resend/logout, and lets a signed-in user add,
 list, select, rename and delete nickname-only software meters.
 
-Task 093 gives home one Log in button; `/login` offers Log in with email or
-Use without logging in. Task 092 adds `/guest`: one local meter with
+Task 129 puts Log in with email and Use without logging in on the landing page;
+`/login` renders the same entry layout. Task 092 adds `/guest`: one local meter with
 the same record/forecast panels, add/edit/delete, rename, reload/resume and clear.
 Guest history is stored under `monitor.guest.v1` as version 2 balance-only data;
 valid version 1 data is migrated locally. No ledger API requests are made.
@@ -19,12 +19,19 @@ The Estimate card shows balance and days/run-out, with Show more on the left and
 Add Balance on the right. Show more reveals History and Sharing below it. Meter rows have plain names
 and labelled View/Edit/Delete actions; View uses an eye icon. Add Meter expands
 the name form beside the Meters title. Admins see all meters without a My/All
-toggle. The signed-in email is absent from navigation on every page.
-The Roventics credit appears at the bottom of public entry pages only.
+toggle. The signed-in email is absent from navigation on every page. The red
+navigation action is labelled Log out.
+The Roventics credit appears at the bottom of public entry pages only. Every
+route uses the same `lg` outer width. The landing page has no navigation header;
+sign-out and signed-out `/meters` or `/login` visits use `/` as the home URL.
+The landing hero uses a code-drawn meter and clock illustration with its three
+benefit points inside the hero. The entry panel sits on the right at wide widths
+and below the hero on phones. The email choice opens the email/code form in
+that panel; Back returns to the email/guest choices.
 
-Task 095 adds a concise product introduction and three uses on home, covering
-estimated balance, days remaining and monthly purchase planning. HomePage uses
-existing blue/teal tokens, light surfaces and a wider responsive home container.
+Task 095 added a concise product introduction and three uses on home; current
+copy covers balance, run-out and dated reading history. HomePage uses
+existing blue/teal tokens and light surfaces.
 
 The following describes the current UI. Task 059 makes stored DB roles active;
 Task 063 implements the shared backend; Task 064 applied its safe DB transition.
@@ -93,7 +100,8 @@ src/
 ```
 
 API/date/route-helper tests live beside those helpers; `App.test.tsx` retains the
-existing screen assertions. Task 093 adds the public `/login` choice route;
+existing screen assertions. Task 093 added the public `/login` choice route;
+Task 129 keeps that URL as an alias of the landing page;
 protected meter links retain their requested URL and offer the login choices.
 Restored sessions still use account routes. The old mixed screen files have no re-export
 shims; their committed originals remain recoverable from Git history.
@@ -228,8 +236,10 @@ calculation text are not shown; backend calculations and record order remain.
 
 ## Mobile flow
 
-1. Enter email and verify the one-time code.
-2. Select Add Meter to reveal the name field, then create or select a meter.
+1. Choose email login or local guest use on the landing page. Email and code
+   entry remain in the same panel.
+2. For an account, select Add Meter to reveal the name field, then create or
+   select a meter. Guest use starts with one local meter.
 3. Review the Estimate card's balance, remaining days and run-out.
 4. Select Add Balance in Estimate to show its inline form. The visible
    observation time starts at now and can be changed. Save closes the form;

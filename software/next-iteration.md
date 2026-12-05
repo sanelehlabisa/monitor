@@ -1,6 +1,6 @@
 # Balance-first mobile iteration
 
-Plan revised on 5 December 2026. Tasks 112 and 123 were approved and implemented in source; the other tickets do not approve building or deployment. The existing database remains unchanged until its one-time upgrade is deliberately applied. Keep accounts and balance history working. Before implementing another ticket, create its `agents/work/<id>-<title>/prompt.md` and obtain approval as required by `AGENTS.md`.
+Plan revised on 5 December 2026. Tasks 112, 123 and 129 were approved and implemented in source; other planned tickets do not approve building or deployment. The existing database remains unchanged until its one-time upgrade is deliberately applied. Keep accounts and balance history working. Before implementing another ticket, create its `agents/work/<id>-<title>/prompt.md` and obtain approval as required by `AGENTS.md`.
 
 ## Product rule
 
@@ -38,6 +38,7 @@ Task 128 supersedes Task 122's calculation Show more and Tasks 126/127's Advance
 | 126 | Meter planning layout | Implemented, then superseded by 128: Advanced toggle and secondary figures removed from the current UI. |
 | 127 | Meter header controls | Implemented, then simplified by 128: `Meter Name: <name>` remains; Advanced removed. |
 | 128 | Simple meter workspace | Implemented in source: two-figure Estimate card with Add balance, collapsed History/Sharing, labelled list actions and public-only credit. |
+| 129 | Landing entry layout | Implemented in source: equal outer widths, code-drawn meter visual, compact benefits in the hero, and email/guest choices with an email form in the same panel. |
 
 Mobile uses native components; Material UI remains the web UI. Local guest records on the phone and in the browser are separate; account storage uses the existing backend. [Expo supports Android/iOS builds](https://docs.expo.dev/build/introduction/) and [local scheduled notifications](https://docs.expo.dev/versions/latest/sdk/notifications/). A [prebuilt PyTorch-based OCR option](https://github.com/JaidedAI/EasyOCR) can be evaluated in Ticket 120; no OCR dependency is added now. Backend image upload is an explicit choice for guest users because it sends their photo to the server.
 

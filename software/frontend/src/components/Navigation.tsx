@@ -29,7 +29,7 @@ export function Navigation({ user, busy, onLogout, onBack, publicPage = false }:
         <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', justifySelf: 'end', gridColumn: 3, gridRow: 1, minWidth: 0, maxWidth: '100%' }}>
           <Button color="error" variant="contained" disabled={busy} onClick={onLogout} startIcon={<LogoutIcon />}
             sx={{ flexShrink: 0, minWidth: 0, px: { xs: 0.5, sm: 1 }, whiteSpace: 'nowrap', '& .MuiButton-startIcon': { mr: 0.5 } }}>
-            Sign out
+            Log out
           </Button>
         </Stack>
       )}

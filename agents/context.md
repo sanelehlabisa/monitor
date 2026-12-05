@@ -59,9 +59,13 @@ versioned `monitor.guest.v1` browser data and integer-unit forecast parity. Gues
 records never enter API requests. Blocked/full storage keeps in-memory records;
 corrupt data and detected tab conflicts are preserved until explicit recovery.
 Account sessions never enter the guest store. Browser saving is not permanent.
-Entry: home introduces balance, run-out and monthly purchase estimates with a
-light-blue introduction, teal icons and one Log in action; `/login` offers
-email or guest with an “or” divider. The app uses Monitor branding. Guest pages
+Entry: home uses a code-drawn meter visual and a right-side entry panel on wide
+screens, centered below the hero on phones. The three benefit points sit inside
+the hero. The email choice opens the email/code form; Back restores both choices.
+`/login` shows the
+same entry layout, then uses `/` as the signed-out home URL. The landing page
+has no navigation header; guest and account pages retain theirs. All routes
+share an `lg` outer width. Guest pages
 omit routine storage/login-to-save copy; genuine failure warnings remain.
 Next 68.4: the chosen account-saving flow, saving existing local history
 after successful OTP without a separate copy screen. Retain originals, handle

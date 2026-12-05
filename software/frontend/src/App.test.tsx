@@ -73,13 +73,13 @@ describe('Monitor authentication UI', () => {
     expect(result.estimated_balance_kwh).toBe('140.000');
   });
 
-  it('combines stacked branding, Back and direct red sign out in one row', () => {
+  it('combines stacked branding, Back and direct red Log out in one row', () => {
     const markup = renderToStaticMarkup(
       <Navigation busy={false} onBack={noAction} onLogout={noAction}
         user={{ id: 7, email: 'admin@example.test', is_admin: true }} />,
     );
     expect(markup).toContain('<nav');
-    expect(markup).toContain('>Sign out</button>');
+    expect(markup).toContain('>Log out</button>');
     expect(markup).toContain('MuiButton-colorError');
     expect(markup).toContain('LogoutIcon');
     expect(markup).not.toContain('admin@example.test');
@@ -93,7 +93,7 @@ describe('Monitor authentication UI', () => {
     expect(markup).toContain('>Monitor</span>');
     expect(markup.indexOf('>Back</button>')).toBeLessThan(markup.indexOf('src="/monitor-logo.png"'));
     expect(markup.indexOf('src="/monitor-logo.png"')).toBeLessThan(markup.indexOf('>Monitor</span>'));
-    expect(markup.indexOf('>Monitor</span>')).toBeLessThan(markup.indexOf('>Sign out</button>'));
+    expect(markup.indexOf('>Monitor</span>')).toBeLessThan(markup.indexOf('>Log out</button>'));
     expect(markup).not.toContain('Admin');
     expect(markup).not.toContain('roventics-logo.png');
     expect(markup).not.toContain('Roventics Monitor');
@@ -101,7 +101,7 @@ describe('Monitor authentication UI', () => {
       <Navigation busy={false} onBack={noAction} onLogout={noAction} user={null} />,
     );
     expect(signedOut).not.toContain('Account menu');
-    expect(signedOut).not.toContain('Sign out');
+    expect(signedOut).not.toContain('Log out');
     expect(signedOut).not.toContain('LogoutIcon');
     expect(signedOut).not.toContain('>Back</button>');
     expect(signedOut).not.toContain('<nav');
@@ -115,18 +115,18 @@ describe('Monitor authentication UI', () => {
     const list = renderToStaticMarkup(<Navigation busy={false} onLogout={noAction} user={user} />);
     expect(list).not.toContain('>Back</button>');
     expect(list).toContain('src="/monitor-logo.png"');
-    expect(list).toContain('>Sign out</button>');
+    expect(list).toContain('>Log out</button>');
     expect(list).not.toContain('owner@example.test');
     const busy = renderToStaticMarkup(<Navigation busy onBack={noAction} onLogout={noAction} user={user} />);
     expect(busy.match(/<button\b[^>]*disabled=""/g)).toHaveLength(2);
   });
 
-  it('renders Monitor identity and the public entry action', () => {
+  it('renders both entry choices on the landing page without a navigation header', () => {
     const markup = renderToStaticMarkup(<App />);
 
-    expect(markup).toContain('src="/monitor-logo.png"');
-    expect(markup).toContain('alt="Monitor logo"');
-    expect(markup).toContain('width="48"');
+    expect(markup).not.toContain('src="/monitor-logo.png"');
+    expect(markup).not.toContain('Main navigation');
+    expect(markup).not.toContain('<header');
     expect(markup).toContain('src="/roventics-logo.png"');
     expect(markup).toContain('by Roventics');
     expect(markup).toContain('href="https://roventics.com"');
@@ -136,8 +136,23 @@ describe('Monitor authentication UI', () => {
     expect(markup).toContain('Segoe UI');
     expect(markup).toContain('system-ui');
     expect(markup).not.toContain('Roventics Monitor');
-    expect(markup).toContain('>Log in</button>');
+    expect(markup).toContain('Log in with email');
+    expect(markup).toContain('Use without logging in');
+    expect(markup).toContain('Illustration of a prepaid meter and remaining electricity');
+    expect(markup).toContain('MuiContainer-maxWidthLg');
     expect(markup).not.toContain('Loading your session');
+  });
+
+  it('shows the same landing choices at the existing /login URL', () => {
+    vi.stubGlobal('window', { location: { pathname: '/login' } });
+    try {
+      const markup = renderToStaticMarkup(<App />);
+      expect(markup).toContain('When will your electricity run out?');
+      expect(markup).toContain('Log in with email');
+      expect(markup).toContain('Use without logging in');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('renders the email and code steps as one compact flow', () => {
@@ -174,11 +189,13 @@ describe('Monitor authentication UI', () => {
 
     expect(emailMarkup).toContain('Welcome to Monitor');
     expect(emailMarkup).toContain('Send sign-in code');
+    expect(emailMarkup).not.toContain('Use without logging in');
     expect(emailMarkup).not.toContain('MuiCard-root');
     expect(codeMarkup).not.toContain('MuiCard-root');
     expect(codeMarkup).toContain('Check your email');
     expect(codeMarkup).toContain('user@example.test');
     expect(codeMarkup).toContain('Resend code');
+    expect(codeMarkup).not.toContain('Use without logging in');
   });
 
   it('renders an honest signed-in meter empty state and compact Add action', () => {
@@ -208,7 +225,7 @@ describe('Monitor authentication UI', () => {
     expect(markup).toContain('>Add Meter</button>');
     expect(markup).not.toContain('Search meters');
     expect(markup).not.toContain('Clear search');
-    expect(markup).not.toContain('Sign out');
+    expect(markup).not.toContain('Log out');
     expect(markup).not.toContain('estimated balance');
   });
 

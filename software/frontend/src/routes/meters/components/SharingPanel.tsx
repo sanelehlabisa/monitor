@@ -20,7 +20,7 @@ type SharingPanelProps = {
 function failure(error: unknown): string {
   if (error instanceof ApiError && error.status === 409) return 'The last member cannot leave or be removed.';
   if (error instanceof ApiError && error.status === 422) return 'Enter a valid email address.';
-  if (error instanceof ApiError && error.status === 401) return 'Sign in again to manage sharing.';
+  if (error instanceof ApiError && error.status === 401) return 'Log in again to manage sharing.';
   return 'Sharing could not be updated. Try again.';
 }
 

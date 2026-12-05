@@ -188,6 +188,13 @@ export default function App() {
   }, [user, meterPath]);
 
   useEffect(() => {
+    if (!loading && !user && (meterPath === '/meters' || meterPath === '/meters/' || loginPath)) {
+      window.history.replaceState(null, '', '/');
+      setMeterPath('/');
+    }
+  }, [loading, user, meterPath]);
+
+  useEffect(() => {
     if (!user || !selectedMeter || !forecast || busy || meterBusy || ledgerBusy || sharingBusy || ledgerLoading || ledgerError) return;
     const deadline = Date.parse(forecast.planning_at);
     if (!Number.isFinite(deadline)) return;
@@ -294,7 +301,7 @@ export default function App() {
     setError('');
   }
 
-  function navigateEntry(path: '/' | '/login' | '/guest') {
+  function navigateEntry(path: '/' | '/guest') {
     window.history.pushState(null, '', path);
     setMeterPath(path);
     setStep('choose');
@@ -303,13 +310,11 @@ export default function App() {
     setError('');
   }
 
-  function handleEntryBack() {
-    if (loginPath && step !== 'choose') {
-      setStep('choose');
-      setCode('');
-      setNotice('');
-      setError('');
-    } else navigateEntry(guestPath ? '/login' : '/');
+  function resetEntryStep() {
+    setStep('choose');
+    setCode('');
+    setNotice('');
+    setError('');
   }
 
   async function handleLogout() {
@@ -320,11 +325,10 @@ export default function App() {
       dashboardVersion.current += 1;
       meterListVersion.current += 1;
       setUser(null);
-      navigateToMeter(null);
-      setStep('choose');
+      navigateEntry('/');
       setEmail('');
     } catch {
-      setError('Sign out failed. Please try again.');
+      setError('Log out failed. Please try again.');
     } finally {
       setBusy(false);
     }
@@ -607,16 +611,13 @@ export default function App() {
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
-      <Container maxWidth={user || guestPath ? 'lg' : isMeterListPath(meterPath) ? 'sm' : 'xs'}>
+      <Container maxWidth="lg">
         <Box component="main" sx={{ minHeight: '100vh', py: { xs: 3, sm: 4 }, display: 'flex', flexDirection: 'column' }}>
           <Stack spacing={3} sx={{ flex: 1 }}>
-            <Navigation user={user}
-              publicPage={!user && (guestPath || loginPath)} busy={busy || meterBusy || ledgerBusy} onLogout={handleLogout}
+            {(user || guestPath) && <Navigation user={user}
+              publicPage={!user && guestPath} busy={busy || meterBusy || ledgerBusy} onLogout={handleLogout}
               onBack={user && !isMeterListPath(meterPath) ? () => navigateToMeter(null)
-                : !user && (guestPath || loginPath) ? handleEntryBack : undefined} />
-            {!user && isMeterListPath(meterPath) && (
-              <HomePage onLogin={() => navigateEntry('/login')} />
-            )}
+                : !user && guestPath ? () => navigateEntry('/') : undefined} />}
             {!user && guestPath ? <GuestPage /> : loading && !loginPath && !isMeterListPath(meterPath) ? (
               <Box sx={{ display: 'grid', minHeight: 240, placeItems: 'center' }}>
                 <CircularProgress aria-label="Loading your session" color="inherit" />
@@ -698,14 +699,15 @@ export default function App() {
                   />
                 )}
               </MeterSection>
-            ) : !isMeterListPath(meterPath) ? (
-              <LoginPage
+            ) : (
+              <HomePage entry={<LoginPage
                 busy={busy}
                 code={code}
                 email={email}
                 error={error}
                 notice={notice}
                 onChangeEmail={handleChangeEmail}
+                onBack={resetEntryStep}
                 onEmailLogin={() => { setStep('email'); setError(''); }}
                 onGuest={() => navigateEntry('/guest')}
                 onCodeChange={setCode}
@@ -713,10 +715,10 @@ export default function App() {
                 onResend={handleResend}
                 onSubmit={handleSubmit}
                 step={step}
-              />
-            ) : null}
+              />} />
+            )}
           </Stack>
-          {!user && (loginPath || isMeterListPath(meterPath)) && <Stack component="footer" spacing={1} sx={{ pt: 3 }}>
+          {!user && !guestPath && <Stack component="footer" spacing={1} sx={{ pt: 3 }}>
               <Box component="a" href="https://roventics.com" target="_blank" rel="noopener noreferrer" aria-label="Visit Roventics"
                 sx={{ alignSelf: 'center', display: 'flex', alignItems: 'center', gap: 0.75, color: 'common.black', textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}>
                 <Box component="img" src="/roventics-logo.png" alt="Roventics logo" width={24} height={24} sx={{ display: 'block' }} />

@@ -4,8 +4,8 @@ Record dated kWh balances to estimate current balance, days remaining and run-ou
 Monthly calculations remain in the backend for reminders; the web screen focuses
 on the two estimates.
 
-Home has one Log in button. The next page offers email login or Use without
-logging in for one local guest meter, with balance history and forecasts.
+Home offers email login or Use without logging in directly, with a meter visual
+and one local guest meter that keeps balance history and forecasts.
 Signed-in users keep using the backend.
 Local saving cannot guarantee recovery after browser data is cleared. This change
 exists in source; the exact revision running on the owner's deployed web app has
@@ -21,14 +21,14 @@ React, Material UI, FastAPI, PostgreSQL and direct SQL.
 
 | Order | Tickets | Result |
 | --- | --- | --- |
-| 1 | 112, 123–128 | Balance-only forecast and simple web flow; purchase-option UI is deferred |
+| 1 | 112, 123–129 | Balance-only forecast, simple web flow and direct landing entry; purchase-option UI is deferred |
 | 2 | 115–117 | `software/web` and Android/iOS mobile app |
 | 3 | 118 | Weekly phone reminders and 30 kWh warning |
 | 4 | 119 | Small mobile beta and feedback review |
 | 5 | 120–121 | Optional backend OCR after a small accuracy trial |
 
 [Agreed product rules and ticket scope](software/next-iteration.md). The revised
-balance-only Tasks 112 and 123 and web UI Tasks 124–128 were implemented in
+balance-only Tasks 112 and 123 and web UI Tasks 124–129 were implemented in
 source. The mobile/OCR tickets remain plans. Deployment is separate.
 
 ## Earlier open tickets
