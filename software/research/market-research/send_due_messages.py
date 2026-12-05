@@ -32,7 +32,7 @@ UTC = timezone.utc
 LOCAL = timezone(timedelta(hours=2), "Africa/Johannesburg")
 CHANNELS = ("email", "sms")
 STATUSES = {"new", "scheduled", "sending", "sent", "failed", "skipped"}
-DAILY_CAP, MAX_ATTEMPTS = 5, 3
+DAILY_CAP, MAX_ATTEMPTS = 7, 3
 Row = dict[str, str]
 
 
