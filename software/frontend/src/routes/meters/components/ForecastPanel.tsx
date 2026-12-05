@@ -127,49 +127,71 @@ export function ForecastPanel({ forecast, loading }: ForecastPanelProps) {
                   : `Predicted run-out ${localDateDisplay(forecast.run_out_at)}`
               }
             />
-            <EstimateMetric
-              label="Additional top-up"
-              value={`${forecast.recommended_monthly_top_up_kwh} kWh`}
-              note="After subtracting estimated balance."
-              colour="secondary.main"
-            />
-            <EstimateMetric
-              label="Monthly requirement"
-              value={`${forecast.monthly_requirement_kwh} kWh`}
-              note={`Total use for the ${forecast.planning_days}-day planning month.`}
-              colour="secondary.main"
-            />
-          </Box>
-          <Box component="details" sx={{ color: 'text.secondary', mt: 2 }}>
-            <Typography component="summary" sx={{ cursor: 'pointer' }} variant="caption">
-              Calculation details
-            </Typography>
-          <Typography
-            sx={{ color: 'text.secondary', display: 'block', mt: 1.25 }}
-            variant="caption"
-          >
-            {usesDefault
-              ? `Assumed use ${Number(forecast.daily_usage_kwh)} kWh/day until a measured interval is available.`
-              : `Estimated use ${forecast.daily_usage_kwh} kWh/day from ${forecast.intervals_used} valid interval(s).`}
-            {' '}No safety buffer applied.
-          </Typography>
           </Box>
         </Box>
       )}
-
-      {hasActual ? (
-        <Typography color="text.secondary" variant="body2">
-          Latest actual balance: {forecast.latest_actual_balance_kwh} kWh.
-          {' '}Observed {localDateTimeDisplay(forecast.latest_actual_at!)}
+      <Box component="details" sx={{ color: 'text.secondary' }}>
+        <Typography
+          component="summary"
+          variant="body2"
+          sx={{
+            color: 'primary.main',
+            cursor: 'pointer',
+            fontWeight: 600,
+            width: 'fit-content',
+            border: '1px solid',
+            borderColor: 'divider',
+            borderRadius: 1,
+            px: 1.5,
+            py: 0.75,
+          }}
+        >
+          Show more
         </Typography>
-      ) : (
-        <Typography color="text.secondary" variant="body2">
-          No actual balance recorded yet.
+        {forecast.status === 'available' && (
+          <>
+            <Box
+              sx={{
+                display: 'grid',
+                columnGap: { xs: 2, sm: 4 },
+                gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                '@media (max-width: 359.95px)': { gridTemplateColumns: '1fr' },
+                mt: 1.5,
+              }}
+            >
+              <EstimateMetric
+                label="Additional top-up"
+                value={`${forecast.recommended_monthly_top_up_kwh} kWh`}
+                note="After subtracting estimated balance."
+                colour="secondary.main"
+              />
+              <EstimateMetric
+                label="Monthly requirement"
+                value={`${forecast.monthly_requirement_kwh} kWh`}
+                note={`Total use for the ${forecast.planning_days}-day planning month.`}
+                colour="secondary.main"
+              />
+            </Box>
+            <Typography variant="body2" sx={{ fontWeight: 600, mt: 2 }}>
+              Calculation details
+            </Typography>
+            <Typography variant="caption" sx={{ display: 'block', mt: 0.75 }}>
+              {usesDefault
+                ? `Assumed use ${Number(forecast.daily_usage_kwh)} kWh/day until a measured interval is available.`
+                : `Estimated use ${forecast.daily_usage_kwh} kWh/day from ${forecast.intervals_used} valid interval(s).`}
+              {' '}No safety buffer applied.
+            </Typography>
+          </>
+        )}
+        <Typography variant="body2" sx={{ mt: 1.5 }}>
+          {hasActual
+            ? `Latest actual balance: ${forecast.latest_actual_balance_kwh} kWh. Observed ${localDateTimeDisplay(forecast.latest_actual_at!)}`
+            : 'No actual balance recorded yet.'}
         </Typography>
-      )}
-      <Typography color="text.secondary" variant="caption">
-        Calculated {localDateTimeDisplay(forecast.as_of)}
-      </Typography>
+        <Typography variant="caption" sx={{ display: 'block', mt: 0.75 }}>
+          Calculated {localDateTimeDisplay(forecast.as_of)}
+        </Typography>
+      </Box>
     </Stack>
   );
 }

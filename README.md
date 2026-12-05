@@ -7,8 +7,8 @@ Home has one Log in button. The next page offers email login or Use without
 logging in for one local guest meter, with balance/top-up history and forecasts.
 Signed-in users keep using the backend.
 Local saving cannot guarantee recovery after browser data is cleared. This change
-is not deployed yet; the existing deployment still uses email login.
-Account saving is the next slice, followed by three-day remembered login.
+exists in source; the exact revision running on the owner's deployed web app has
+not been rechecked.
 
 ## Development
 
@@ -16,23 +16,26 @@ React, Material UI, FastAPI, PostgreSQL and direct SQL.
 [Software setup](software/README.md): two Compose files, one `.env`.
 [Deployment](software/nginx/README.md): production operations.
 
-## Next: easier onboarding
+## Next: balance-first mobile pilot
 
-| Order | Ticket | Title |
+| Order | Tickets | Result |
 | --- | --- | --- |
-| Done | 68.1 | Guest flow design |
-| Done | 68.2 | Local forecast calculation |
-| Done | 68.3 | Local records and workspace |
-| 4 | 68.4 | Login and storage routing |
-| 5 | 68.6 | Three-day remembered login |
-| 6 | 65 | Phone and desktop usability |
-| 7 | 57.3 | Deploy guest onboarding |
-| 8 | 67.1 | Reddit beta recruitment |
-| 9 | 67.2 | One-month feedback review |
+| 1 | 112–114 | Balance-first forecast, purchase recommendations and web flow |
+| 2 | 115–117 | `software/web` and Android/iOS mobile app |
+| 3 | 118 | Weekly phone reminders and 30 kWh warning |
+| 4 | 119 | Small mobile beta and feedback review |
+| 5 | 120–121 | Optional backend OCR after a small accuracy trial |
 
-Details: [frontend](software/frontend/README.md#ticket-68-guest-web-onboarding)
+[Agreed product rules and ticket scope](software/next-iteration.md). These tickets
+are plans; none approves implementation or deployment.
+
+## Earlier open tickets
+
+Guest account saving (68.4), remembered login (68.6), usability (65), deployment
+(57.3) and beta recruitment/review (67) retain their IDs. Reconcile them with
+the new plan before implementation; preserve current accounts, sharing and admin
+access. Details: [frontend](software/frontend/README.md#ticket-68-guest-web-onboarding)
 and [release plan](software/README.md#planned-validation-and-release).
-Preserve current email accounts, sharing and admin access.
 
 ## Parallel and later
 
@@ -42,8 +45,8 @@ Preserve current email accounts, sharing and admin access.
   Research .env selects SMTP and Android SMSGate; local mocks remain available. [Guide](software/research/market-research/README.md).
 - **66.1–66.5 — Forecast research:** datasets, plots, simulator, evaluation,
   then integration only if justified. [Research](software/backend/research/forecasting/README.md).
-- **68.5 — Mobile installation:** revisit after beta feedback.
-- Hardware/OCR/ML, Rand/tariff forecasts and payment execution remain deferred.
+- **68.5 — Earlier mobile idea:** replaced by the focused Android/iOS tickets above.
+- Hardware, Rand/tariff forecasts and payment execution remain deferred.
 
 ## Current behavior
 

@@ -2,9 +2,9 @@
 
 ## Current system
 
-Prepaid-electricity planner. Source now has a local-only `/guest` workspace for one
-meter, with the existing forecast/ledger UI. Task 092 is not deployed; the owner
-reports the earlier email-login deployment working. Account access uses email OTP.
+Prepaid-electricity planner. Source has a local-only `/guest` workspace for one
+meter, with the existing forecast/ledger UI. The owner reports a deployed web
+app; its exact current source revision has not been rechecked. Account access uses email OTP.
 Users record balance/top-up kWh and occurrence times.
 Named meters can be shared; members and DB `users.type=admin` have full access
 within their scope. Open signup creates regular users; roles never come from
@@ -27,6 +27,19 @@ only monthly planning is automated. Production activation remains explicit.
 
 ## Next work
 
+On 5 December 2026 the owner chose a balance-first Android/iOS direction after
+about two weeks of web promotion without observed uptake. [Tickets 112–121](../software/next-iteration.md)
+plan optional inferred/top-up confirmation, straight-line forecasts with both
+30 kWh reserve and monthly-1st purchase options, a web flow, Expo mobile guest/
+account access, weekly local run-out reminders, a 30 kWh warning, a small beta,
+then backend OCR research/integration. The 30 kWh threshold is hardcoded for now;
+OCR proposes a balance/time for user confirmation. No app implementation, live
+data change or deployment is part of this ticket-planning pass. Older open guest
+account-save, remembered-login and release tickets keep their IDs.
+Task 122 implements one closed Show more disclosure in the shared web forecast
+panel for Additional top-up, Monthly requirement and calculation details. The
+main current balance/run-out stays visible; future Tickets 114/116 reuse/mirror it.
+
 68.1–68.3 implemented: `routes/guest/{GuestPage,localMeter,forecast}`,
 versioned `monitor.guest.v1` browser data and integer-unit forecast parity. Guest
 records never enter API requests. Blocked/full storage keeps in-memory records;
@@ -42,7 +55,9 @@ retry/partial saves and hide the prompt after login. Ordinary login does not imp
 68.6: unchecked-by-default Keep me signed in; checked lifetime is confirmed 3 days.
 Existing runtime still uses 30-day sessions until this planned change is implemented.
 Then 65 usability, 57.3 deploy and 67 recruitment/approximately 30-day feedback.
-Native/PWA 68.5, research 66, hardware/OCR/ML, tariffs and payments stay later.
+The earlier 68.5 mobile idea is superseded by Tickets 115–118. OCR is planned
+later in Tickets 120–121; forecast research 66, hardware, tariffs and payments
+remain separate.
 
 ## Operations
 

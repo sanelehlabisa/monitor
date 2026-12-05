@@ -1,12 +1,18 @@
-# OCR experiments (deferred)
+# OCR experiments (planned later)
 
-OCR is not part of active V1. The app first validates whether fast manual kWh
-entry creates enough value; only measured entry friction can justify reopening
-automation research. Historical Tickets 12-15 covered labelled photos,
-recognition, balance parsing and rejection/retry of unclear results. No OCR
-package, model or dataset is installed by this scaffold.
+The [balance-first mobile plan](../next-iteration.md) puts OCR after the manual
+flow and mobile beta. Ticket 120 first evaluates a prebuilt PyTorch-based reader
+on consented meter images in isolated backend research. Ticket 121 may add an
+optional backend upload that proposes balance and photo time for user confirmation.
+Read image metadata when present; otherwise propose the current time. Guest users
+must explicitly choose to upload because their image then leaves local storage.
+No OCR package, model, upload endpoint or dataset is installed now.
 
-## Preserved future PC-first approach
+Historical Tickets 12–15 covered labelled photos, recognition, balance parsing
+and unclear-result handling. Preserve the earlier embedded approach below as
+research context; it is not the current integration target.
+
+## Preserved embedded research
 
 1. Use saved, consented meter photos as the camera input.
 2. Crop the display consistently and label the correct digits, decimal and unit.

@@ -4,9 +4,9 @@ Active V1 path: manual balance/top-up kWh entry -> FastAPI -> PostgreSQL ->
 deterministic forecast -> Material UI dashboard. Hardware and OCR are not active
 dependencies.
 
-The owner reports the deployed email-login release working. Task 092 now adds
-local guest use in source; it has not been deployed. Guest history stays in the
-browser; existing account operations continue through the API.
+The owner reports a deployed web app and has promoted it for about two weeks.
+The exact live revision has not been rechecked. Guest use exists in source;
+guest history stays in the browser and account operations use the API.
 
 ## Components
 
@@ -18,7 +18,8 @@ browser; existing account operations continue through the API.
 - [Database](database/README.md): PostgreSQL, Psycopg, fresh SQL bootstrap and
   separately approved additive upgrades.
 - [Frontend](frontend/README.md): mobile-first manual entry, estimates and history.
-- [OCR](ocr/README.md): preserved future research only.
+- [OCR](ocr/README.md): planned backend photo-reading research after the manual flow.
+- [Next iteration](next-iteration.md): balance-first web/mobile tickets, reminders and optional OCR.
 
 ## One environment, two Compose files
 

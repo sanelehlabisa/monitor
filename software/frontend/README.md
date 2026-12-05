@@ -612,8 +612,14 @@ local until the chosen login-and-save flow verifies the session. Check complete
 history save, failure/retry and no repeated import. Keep the small layout;
 no onboarding wizard or mandatory tour.
 
-**68.5 later.** Native/PWA installation, app-cache/offline reopening, background
-sync and new notification mechanisms need evidence from 67; they are not release gates.
+**Next iteration.** [Tickets 112–121](../next-iteration.md) supersede the earlier
+68.5 mobile idea. Balance-first web entry comes before the Android/iOS app;
+the folder move to `software/web` is a separate ticket. No native or OCR code
+is part of the current web release.
+Task 122 now hides the current Additional top-up, Monthly requirement and
+calculation details behind one collapsed Show more control in the shared guest/
+account forecast panel. Ticket 114 reuses it for the later balance-first flow;
+Ticket 116 mirrors that disclosure on mobile.
 
 Task 093 verification: build and all 44 existing checks pass. Four isolated browser
 groups cover home/choice routing, Back, guest persistence and clean copy, OTP login
