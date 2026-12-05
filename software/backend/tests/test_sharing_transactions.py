@@ -17,7 +17,6 @@ from app.modules.memberships import LastMemberError, remove_member, share_member
 from app.modules.meters import MeterNotFoundError, create_meter, delete_meter, get_meter, rename_meter
 from app.modules.otp import issue_otp, verify_otp
 from app.modules.reminder_settings import upsert_reminder_settings
-from app.modules.top_up_entries import create_top_up_entry, delete_top_up_entry, update_top_up_entry
 from tests.support import SharingCase
 
 
@@ -142,7 +141,7 @@ def test_concurrent_last_member_removals_leave_one_member(sharing_case: SharingC
         assert connection.execute("SELECT count(*) FROM monitor.user_meters WHERE meter_id = %s", (meter.id,)).fetchone() == (1,)
 
 
-@mark.parametrize("operation", ["share", "remove", "delete", "rename", "balance_create", "balance_update", "balance_delete", "top_up_create", "top_up_update", "top_up_delete", "reminders"])
+@mark.parametrize("operation", ["share", "remove", "delete", "rename", "balance_create", "balance_update", "balance_delete", "reminders"])
 def test_waited_mutation_rechecks_revoked_access(sharing_case: SharingCase, operation: str) -> None:
     """A request waiting for the parent lock cannot use its stale membership."""
     case = sharing_case
@@ -155,8 +154,6 @@ def test_waited_mutation_rechecks_revoked_access(sharing_case: SharingCase, oper
         share_member(connection, meter.id, owner.id, member.email)
         if operation in {"balance_update", "balance_delete"}:
             entry = create_balance_entry(connection, meter.id, owner.id, Decimal("20"), occurred)
-        elif operation in {"top_up_update", "top_up_delete"}:
-            entry = create_top_up_entry(connection, meter.id, owner.id, Decimal("20"), occurred)
     pids: Queue[int] = Queue()
     def mutate() -> None:
         with connect_database() as connection:
@@ -175,12 +172,6 @@ def test_waited_mutation_rechecks_revoked_access(sharing_case: SharingCase, oper
                 update_balance_entry(connection, meter.id, entry.id, member.id, Decimal("99"), occurred)
             elif operation == "balance_delete":
                 delete_balance_entry(connection, meter.id, entry.id, member.id)
-            elif operation == "top_up_create":
-                create_top_up_entry(connection, meter.id, member.id, Decimal("20"), occurred)
-            elif operation == "top_up_update":
-                update_top_up_entry(connection, meter.id, entry.id, member.id, Decimal("99"), occurred)
-            elif operation == "top_up_delete":
-                delete_top_up_entry(connection, meter.id, entry.id, member.id)
             else:
                 upsert_reminder_settings(connection, meter.id, member.id, monthly_enabled=False,
                     monthly_day=1, low_balance_enabled=False, low_balance_days=Decimal("3"), timezone="UTC")
@@ -197,7 +188,7 @@ def test_waited_mutation_rechecks_revoked_access(sharing_case: SharingCase, oper
     with connect_database() as connection:
         assert get_meter(connection, meter.id, owner.id).name == "Before revoke"
         assert connection.execute("SELECT count(*) FROM monitor.users WHERE email = %s", (email,)).fetchone() == (0,)
-        for table, prefix, amount in (("balance_entries", "balance", "balance_kwh"), ("top_up_entries", "top_up", "top_up_kwh")):
+        for table, prefix, amount in (("balance_entries", "balance", "balance_kwh"),):
             expected = [(Decimal("20"),)] if entry is not None and operation.startswith(prefix) else []
             assert connection.execute(f"SELECT {amount} FROM monitor.{table} WHERE meter_id = %s", (meter.id,)).fetchall() == expected
         assert connection.execute("SELECT count(*) FROM monitor.reminder_settings WHERE meter_id = %s", (meter.id,)).fetchone() == (0,)

@@ -45,7 +45,6 @@ def test_manual_ledger_crud_validation_and_access() -> None:
     second_time = datetime.now(UTC) - timedelta(days=1)
     future_time = datetime.now(UTC) + timedelta(days=1)
     balances_url = f"/api/meters/{home.id}/balances"
-    top_ups_url = f"/api/meters/{home.id}/top-ups"
     try:
         assert TestClient(create_app()).get(balances_url).status_code == 401
         first_balance = owner.post(
@@ -67,17 +66,6 @@ def test_manual_ledger_crud_validation_and_access() -> None:
             first_balance.json()["id"],
         ]
 
-        first_top_up = owner.post(
-            top_ups_url,
-            json={"top_up_kwh": "20.500", "occurred_at": first_time.isoformat()},
-        )
-        second_top_up = owner.post(
-            top_ups_url,
-            json={"top_up_kwh": "5", "occurred_at": first_time.isoformat()},
-        )
-        assert first_top_up.status_code == second_top_up.status_code == 201
-        assert len(owner.get(top_ups_url).json()) == 2
-
         assert other.get(balances_url).status_code == 404
         assert other.patch(
             f"{balances_url}/{first_balance.json()['id']}",
@@ -98,13 +86,9 @@ def test_manual_ledger_crud_validation_and_access() -> None:
         )
         assert corrected.status_code == 200
         assert corrected.json()["balance_kwh"] == "41.250"
-        assert admin.delete(
-            f"{top_ups_url}/{first_top_up.json()['id']}"
-        ).status_code == 204
 
         invalid_payloads = (
             (balances_url, {"balance_kwh": "-1", "occurred_at": first_time.isoformat()}),
-            (top_ups_url, {"top_up_kwh": "0", "occurred_at": first_time.isoformat()}),
             (balances_url, {"balance_kwh": "1.0001", "occurred_at": first_time.isoformat()}),
             (balances_url, {"balance_kwh": "1", "occurred_at": future_time.isoformat()}),
             (balances_url, {"balance_kwh": "1", "occurred_at": "2026-10-01T08:00:00"}),

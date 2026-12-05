@@ -6,7 +6,7 @@ import { MeterDetailsPage } from '../meters/MeterDetailsPage';
 import { ForecastPanel } from '../meters/components/ForecastPanel';
 import { LedgerPanel } from '../meters/components/LedgerPanel';
 import { forecastLocally } from './forecast';
-import { emptyGuestMeter, GUEST_KEY, loadGuestMeter, recordGuestEntry, saveGuestMeter } from './localMeter';
+import { emptyGuestMeter, GUEST_KEY, loadGuestMeter, recordGuestBalance, saveGuestMeter } from './localMeter';
 import type { GuestMeter } from './localMeter';
 
 /** Local-only workspace; authenticated pages continue using the existing API. */
@@ -99,15 +99,13 @@ export function GuestPage() {
           return { ...data, meter: { ...data.meter, name: value.trim(), updated_at: new Date().toISOString() } };
         })}
         selectedContent={<Stack spacing={2.5}>
-          <ForecastPanel forecast={forecastLocally(data.balances, data.topUps, now)} loading={false} />
-          <LedgerPanel key={data.meter.id} balances={data.balances} topUps={data.topUps}
+          <ForecastPanel forecast={forecastLocally(data.balances, now)} loading={false} />
+          <LedgerPanel key={data.meter.id} balances={data.balances}
             busy={false} loading={false} error=""
-            onCreateBalance={(kwh, at) => change(() => recordGuestEntry(data, 'balance', kwh, at))}
-            onCreateTopUp={(kwh, at) => change(() => recordGuestEntry(data, 'top-up', kwh, at))}
-            onUpdate={(item, kwh, at) => change(() => recordGuestEntry(data, item.kind, kwh, at, item.entry.id))}
-            onDelete={item => change(() => item.kind === 'balance'
-              ? { ...data, balances: data.balances.filter(entry => entry.id !== item.entry.id) }
-              : { ...data, topUps: data.topUps.filter(entry => entry.id !== item.entry.id) })} />
+            onCreateBalance={(kwh, at) => change(() => recordGuestBalance(data, kwh, at))}
+            onUpdate={(item, kwh, at) => change(() => recordGuestBalance(data, kwh, at, item.id))}
+            onDelete={item => change(() => ({ ...data,
+              balances: data.balances.filter(entry => entry.id !== item.id) }))} />
           <Stack direction="row" sx={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}>
             <Button size="small" startIcon={<RefreshIcon />} onClick={() => setNow(new Date())}>Refresh</Button>
             <Button size="small" color="error" startIcon={<DeleteOutlineIcon />} onClick={clear}>Clear local data</Button>

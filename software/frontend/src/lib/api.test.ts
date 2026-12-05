@@ -3,24 +3,20 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createBalance,
   createMeter,
-  createTopUp,
   deleteBalance,
   deleteMeter,
-  deleteTopUp,
   getCurrentUser,
   getDashboard,
   getMeter,
   listBalances,
   listMeters,
   listMembers,
-  listTopUps,
   logout,
   requestOtp,
   renameMeter,
   removeMember,
   shareMember,
   updateBalance,
-  updateTopUp,
   verifyOtp,
 } from './api';
 
@@ -205,7 +201,7 @@ describe('authentication API client', () => {
     }));
   });
 
-  it('uses nested cookie APIs for both manual ledger resources', async () => {
+  it('uses nested cookie APIs for balance readings', async () => {
     const meterId = '00000000-0000-0000-0000-000000000001';
     const balance = {
       id: '00000000-0000-0000-0000-000000000010',
@@ -215,23 +211,11 @@ describe('authentication API client', () => {
       created_at: '2026-10-09T10:01:00Z',
       updated_at: '2026-10-09T10:01:00Z',
     };
-    const topUp = {
-      id: '00000000-0000-0000-0000-000000000020',
-      meter_id: meterId,
-      top_up_kwh: '20.500',
-      occurred_at: '2026-10-09T11:00:00Z',
-      created_at: '2026-10-09T11:01:00Z',
-      updated_at: '2026-10-09T11:01:00Z',
-    };
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(new Response(JSON.stringify([balance]), { status: 200 }))
       .mockResolvedValueOnce(new Response(JSON.stringify(balance), { status: 201 }))
       .mockResolvedValueOnce(new Response(JSON.stringify(balance), { status: 200 }))
-      .mockResolvedValueOnce(new Response(null, { status: 204 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify([topUp]), { status: 200 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify(topUp), { status: 201 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify(topUp), { status: 200 }))
       .mockResolvedValueOnce(new Response(null, { status: 204 }));
     vi.stubGlobal('fetch', fetchMock);
 
@@ -239,10 +223,6 @@ describe('authentication API client', () => {
     await createBalance(meterId, '42.125', balance.occurred_at);
     await updateBalance(meterId, balance.id, '42.125', balance.occurred_at);
     await deleteBalance(meterId, balance.id);
-    expect(await listTopUps(meterId)).toEqual([topUp]);
-    await createTopUp(meterId, '20.500', topUp.occurred_at);
-    await updateTopUp(meterId, topUp.id, '20.500', topUp.occurred_at);
-    await deleteTopUp(meterId, topUp.id);
 
     expect(fetchMock).toHaveBeenNthCalledWith(
       2,
@@ -256,16 +236,6 @@ describe('authentication API client', () => {
         method: 'POST',
       }),
     );
-    expect(fetchMock).toHaveBeenNthCalledWith(
-      7,
-      `/api/meters/${meterId}/top-ups/${topUp.id}`,
-      expect.objectContaining({ credentials: 'include', method: 'PATCH' }),
-    );
-    expect(fetchMock).toHaveBeenNthCalledWith(
-      8,
-      `/api/meters/${meterId}/top-ups/${topUp.id}`,
-      expect.objectContaining({ credentials: 'include', method: 'DELETE' }),
-    );
   });
 
   it('loads the derived dashboard through the relative cookie API', async () => {
@@ -273,8 +243,6 @@ describe('authentication API client', () => {
     const dashboard = {
       latest_actual_balance: null,
       balances: [],
-      top_ups: [],
-      history: [],
       forecast: {
         status: 'not_enough_data',
         as_of: '2026-10-09T12:00:00Z',

@@ -8,8 +8,10 @@ list, select, rename and delete nickname-only software meters.
 Task 093 gives home one Log in button; `/login` offers Log in with email or
 Use without logging in. Task 092 adds `/guest`: one local meter with
 the same record/forecast panels, add/edit/delete, rename, reload/resume and clear.
-Guest history is stored under `monitor.guest.v1`; no ledger API requests are made.
+Guest history is stored under `monitor.guest.v1` as version 2 balance-only data;
+valid version 1 data is migrated locally. No ledger API requests are made.
 Account import/login-and-save and three-day remembered login remain future slices.
+Tasks 112/123 supersede top-up entry described in older ticket history below.
 
 Task 095 adds a concise product introduction and three uses on home, covering
 estimated balance, days remaining and monthly purchase planning. HomePage uses
@@ -226,8 +228,8 @@ for the actual planning month; the additional amount subtracts estimated balance
 Task 082 keeps an open 2 by 2 grid from 360px upward, with subtle row dividers,
 consistent labels and 20–24px values. Narrower screens stack the figures; long
 values can wrap. It has no coloured background, rounded box or shadow.
-Latest actual reading/time and calculation time remain separate below. The two
-record actions stay prominent, forms open on demand, and History starts collapsed
+Latest actual reading/time and calculation time remain separate below. Record
+balance is the primary action, its form opens on demand, and History starts collapsed
 below a divider. Existing navigation, handlers, record order and math are unchanged.
 
 ## Mobile flow
@@ -235,9 +237,10 @@ below a divider. Existing navigation, handlers, record order and math are unchan
 1. Enter email and verify the one-time code.
 2. Create or select a meter/property by nickname.
 3. Review the prominent planning estimate and its latest factual reading.
-4. Select Record balance or Record top-up to show its form. Save closes the form;
-   Cancel closes it without writing. Date/time defaults to the browser's local time.
-   Expand History to use the record tabs for correction/deletion; it starts
+4. Select the compact Record balance button to show its inline form. The visible
+   observation time starts at now and can be changed. Save closes the form;
+   Cancel closes it without writing.
+   Expand History to correct or delete balance readings; it starts
    closed. Use the pencil beside Name above the estimates, or pencil/trash
    on its list row to rename/delete it.
 5. Use Refresh to request current estimates without adding a record or reopening
@@ -261,10 +264,9 @@ storage or page text.
 
 The signed-in home loads real nickname-only software meter profiles from the
 cookie-authenticated API. Creation asks only for a name. Selecting a meter loads
-its actual balances and purchased top-ups, shows the latest factual balance,
-and provides compact create/edit/confirmed-delete controls for both record
-types. Each tab under the collapsed History section shows its own newest-first
-factual history; the entry forms are shown only after choosing a record action.
+its actual balances, shows the latest factual balance, and provides compact
+create/edit/confirmed-delete controls. The collapsed History section shows
+newest-first factual readings; the entry form opens only on request.
 
 Task 037 simplifies the selected meter dashboard around one planning summary:
 estimated balance and days remaining, a smaller predicted run-out date below
@@ -272,9 +274,8 @@ remaining days, and a monthly purchase recommendation. Task 066 shows the next
 monthly top-up date separately in UTC and uses that full calendar month's days
 minus current estimated balance, not a future-balance projection, Rand cost or
 different learned model. Latest actual balance/observation time
-and the estimate timestamp remain visible; daily usage/interval assumptions sit
-inside collapsed Calculation details. Two large icon buttons reveal only the
-matching entry form. The header is compact and retains the meter name/owner.
+and the estimate timestamp remain visible. Record balance is the only entry
+action; its form opens on demand. The header retains the meter name/owner.
 
 The dashboard reloads after every ledger change. Task 035 adds an icon-labelled
 Refresh action, which Task 037 moves below the primary content. It
@@ -286,19 +287,17 @@ Refresh is disabled while loading or saving.
 Failed reads hide estimates and show `Estimates unavailable` with retry guidance,
 not a permanent spinner. Already-loaded records remain available after failure.
 If a write succeeded, its form clears/closes and the message confirms it was saved:
-Refresh retries only the read, never the purchase or balance write. Responses
+Refresh retries only the read, never the balance write. Responses
 from a meter left, reopened or signed out of cannot overwrite the newer view.
 
 Empty or inconsistent history shows an explicit state without invented
-numbers; valid zero use has no fake run-out date. The browser does not calculate
-forecasts. Backend persistence stays explicit raw SQL through Psycopg, with no
+numbers; valid zero use has no fake run-out date. The signed-in forecast runs
+on the backend; the guest forecast uses matching local math. Backend persistence
+stays explicit raw SQL through Psycopg, with no
 SQLAlchemy, and the replaceable first forecast model is simple math rather than
 ML.
 
-Balance and top-up histories are separated into matching tabs inside History.
-Record actions select the matching type and open a fresh form; switching a history
-tab closes any entry/correction form so its values cannot be applied to another
-record type. Datetime
+History contains balance readings only. Datetime
 inputs are interpreted in the calling browser's timezone, converted to UTC for
 the API/database and rendered locally when returned.
 
@@ -538,7 +537,7 @@ flow saves existing local meter/history after successful email verification.
 | --- | --- |
 | `src/App.tsx` | Currently restores `/api/me`, then shows LoginPage or account screens. Add a small guest entry branch; preserve returning sessions and meter deep links. |
 | `src/routes/meters/components/ForecastPanel.tsx` | Accepts a forecast object; reuse for guest results. |
-| `src/routes/meters/components/LedgerPanel.tsx` | Callback-driven balance/top-up forms/history; reuse with local callbacks. |
+| `src/routes/meters/components/LedgerPanel.tsx` | Callback-driven balance form/history; reuse with local callbacks. |
 | `src/lib/api.ts`, `src/lib/dateTime.ts` | Reuse output shapes and UTC/local display rules; keep credentials in existing HTTP-only sessions. |
 | `../backend/app/modules/forecasting.py` | Python Decimal/UTC reference; validate a narrow browser equivalent against the existing results. |
 | `../backend/app/endpoints/ledger.py` | Authenticated dashboard reads scoped stored history. Keep it authenticated. |
@@ -616,10 +615,10 @@ no onboarding wizard or mandatory tour.
 68.5 mobile idea. Balance-first web entry comes before the Android/iOS app;
 the folder move to `software/web` is a separate ticket. No native or OCR code
 is part of the current web release.
-Task 122 now hides the current Additional top-up, Monthly requirement and
-calculation details behind one collapsed Show more control in the shared guest/
-account forecast panel. Ticket 114 reuses it for the later balance-first flow;
-Ticket 116 mirrors that disclosure on mobile.
+Task 122 hides Additional top-up, Monthly requirement and calculation details
+behind one Show more control. Tasks 112/123 now use balance-only entry in the
+shared guest/account panel. Ticket 114 adds the later planning options;
+Ticket 116 mirrors the disclosure on mobile.
 
 Task 093 verification: build and all 44 existing checks pass. Four isolated browser
 groups cover home/choice routing, Back, guest persistence and clean copy, OTP login

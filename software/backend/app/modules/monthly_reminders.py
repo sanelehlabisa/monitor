@@ -22,7 +22,6 @@ from app.modules.reminder_deliveries import (
     complete_reminder_delivery,
 )
 from app.modules.reminder_runner import ReminderRunResult, build_monthly_reminder_message
-from app.modules.top_up_entries import list_top_up_entries
 
 MONTHLY_KEY = re.compile(r"([0-9]{4}-(?:0[1-9]|1[0-2])):([1-9][0-9]{0,18})")
 MONTH_END_LEAD = timedelta(hours=15)  # 09:00 UTC on the day before the target 1st.
@@ -147,7 +146,7 @@ def _deliver_job(
             try:
                 forecast = run_forecast_model(
                     list_balance_entries(connection, meter_id, user_id),
-                    list_top_up_entries(connection, meter_id, user_id), now,
+                    now,
                 )
                 message = build_monthly_reminder_message(candidate, forecast, os.environ["EMAIL_FROM"])
                 if cycle != forecast.planning_at:

@@ -6,7 +6,6 @@ from decimal import Decimal, ROUND_HALF_UP
 from typing import Literal, Sequence
 
 from app.modules.balance_entries import BalanceEntry
-from app.modules.top_up_entries import TopUpEntry
 
 ForecastStatus = Literal[
     "available",
@@ -86,10 +85,9 @@ def _planning_period(as_of: datetime) -> tuple[datetime, int]:
 
 def run_forecast_model(
     balances: Sequence[BalanceEntry],
-    top_ups: Sequence[TopUpEntry],
     as_of: datetime,
 ) -> ForecastResult:
-    """Calculate V1 planning estimates from factual ledger entries."""
+    """Calculate planning estimates from factual balance readings."""
 
     if as_of.tzinfo is None or as_of.utcoffset() is None:
         raise ValueError("Forecast time must include a timezone")
@@ -104,40 +102,26 @@ def run_forecast_model(
 
     total_consumption = Decimal("0")
     total_days = Decimal("0")
+    intervals_used = 0
     for previous, current in zip(ordered_balances, ordered_balances[1:]):
         elapsed_days = _elapsed_days(current.occurred_at - previous.occurred_at)
         if elapsed_days <= 0:
             return _unavailable_result("inconsistent_history", as_of, latest)
-        interval_top_ups = sum(
-            (
-                item.top_up_kwh
-                for item in top_ups
-                if previous.occurred_at < item.occurred_at <= current.occurred_at
-            ),
-            start=Decimal("0"),
-        )
-        consumption = previous.balance_kwh + interval_top_ups - current.balance_kwh
+        consumption = previous.balance_kwh - current.balance_kwh
         if consumption < 0:
-            return _unavailable_result("inconsistent_history", as_of, latest)
+            # A purchase may have occurred. Its amount is unknown, so this
+            # interval cannot teach the meter's usage rate.
+            continue
         total_consumption += consumption
         total_days += elapsed_days
+        intervals_used += 1
 
     daily_usage = (total_consumption / total_days if total_days else DEFAULT_DAILY_USAGE_KWH).quantize(
         RATE_QUANTUM,
         rounding=ROUND_HALF_UP,
     )
-    later_top_ups = sum(
-        (
-            item.top_up_kwh
-            for item in top_ups
-            if latest.occurred_at < item.occurred_at <= as_of
-        ),
-        start=Decimal("0"),
-    )
     elapsed_since_latest = _elapsed_days(as_of - latest.occurred_at)
-    raw_balance = (
-        latest.balance_kwh + later_top_ups - daily_usage * elapsed_since_latest
-    )
+    raw_balance = latest.balance_kwh - daily_usage * elapsed_since_latest
     estimated_balance = max(Decimal("0"), raw_balance).quantize(
         ENERGY_QUANTUM,
         rounding=ROUND_HALF_UP,
@@ -176,5 +160,5 @@ def run_forecast_model(
         monthly_requirement_kwh=(daily_usage * planning_days).quantize(
             ENERGY_QUANTUM, rounding=ROUND_HALF_UP,
         ),
-        intervals_used=len(ordered_balances) - 1,
+        intervals_used=intervals_used,
     )

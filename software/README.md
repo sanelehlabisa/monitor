@@ -1,12 +1,15 @@
 # Monitor software
 
-Active V1 path: manual balance/top-up kWh entry -> FastAPI -> PostgreSQL ->
+Active path: manual balance kWh entry -> FastAPI -> PostgreSQL ->
 deterministic forecast -> Material UI dashboard. Hardware and OCR are not active
 dependencies.
 
 The owner reports a deployed web app and has promoted it for about two weeks.
 The exact live revision has not been rechecked. Guest use exists in source;
 guest history stays in the browser and account operations use the API.
+Tasks 112/123 replace top-up entry with balance-only forecasts in source.
+Older ticket descriptions below record their original scope; they are not
+instructions to restore top-up entry.
 
 ## Components
 
@@ -209,11 +212,12 @@ stored data were untouched by these checks.
 ## V1 product boundary
 
 Users manage nickname-only meter/property profiles and manually enter actual
-balance and top-up energy in kWh. V1 does not require a physical meter number,
+balances in kWh. The app does not require a physical meter number,
 tariff, Rand amount, device credential, image or OCR result. Task 080 shows a
 labelled 10 kWh/day starting estimate from one actual balance; two or more valid
-readings supply the meter's measured rate. No balance remains "Not enough data",
-and inconsistent history stays unavailable. Distinguish actual records from estimates.
+decreasing readings supply the meter's measured rate. Rising intervals are skipped
+and the newest balance starts a fresh estimate. No balance remains "Not enough data".
+Distinguish actual records from estimates; a hidden purchase can distort the rate.
 
 Actual production deployment, payment integration, MQTT, hardware and OCR remain
 out of scope until their roadmap status changes through an approved task.

@@ -27,7 +27,6 @@ from app.modules.reminder_deliveries import (
     list_reminder_candidates,
     release_reminder_delivery,
 )
-from app.modules.top_up_entries import list_top_up_entries
 
 
 @dataclass(frozen=True)
@@ -161,10 +160,7 @@ def run_due_reminders(
                 balances = list_balance_entries(
                     connection, candidate.meter_id, candidate.owner_user_id
                 )
-                top_ups = list_top_up_entries(
-                    connection, candidate.meter_id, candidate.owner_user_id
-                )
-                forecast = run_forecast_model(balances, top_ups, calculation_time)
+                forecast = run_forecast_model(balances, calculation_time)
                 for due in _due_reminders(candidate, forecast, calculation_time):
                     claim_id = claim_reminder_delivery(
                         connection, candidate.meter_id, due.reminder_type,

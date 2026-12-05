@@ -4,7 +4,7 @@ PostgreSQL with explicit Psycopg SQL; no ORM or automatic runtime migrations.
 
 ## Active files
 
-- schema.sql: nine domain tables and constraints/indexes.
+- schema.sql: eight active domain tables and constraints/indexes.
 - seeds/010-users.sql: the approved admin account for fresh development/production.
 - seeds/020-demo-meters.sql: fictional account, meters and history for development only.
 - README.md: setup, safety and recovery guidance.
@@ -23,9 +23,11 @@ delete a volume or replay seeds as an upgrade/partial-init repair; preserve
 evidence and approve an explicit repair first.
 
 Task 059 safely upgraded the existing development DB. Do not rerun its one-time
-upgrade or seeds. It has nine domain tables plus retained monitor.schema_migrations
-and public.schema_migrations tables. Task 060 removes inactive sources, not either
-stored history table or data.
+upgrade or seeds. Existing volumes retain the old top-up table until the separate
+[Task 123 upgrade](../../agents/work/123-balance-first-entry/upgrade.sql) is applied.
+That SQL intentionally deletes all top-up rows; it has only been rehearsed on
+synthetic data. It does not touch balances, meters or the retained
+`monitor.schema_migrations` and `public.schema_migrations` tables.
 
 ## Tables and contracts
 
@@ -37,7 +39,6 @@ stored history table or data.
 | meters | UUID, owner user FK, trimmed name and audit times. |
 | user_meters | Composite user/meter membership key and reverse lookup index. |
 | balance_entries | Meter FK, non-negative NUMERIC(12,3) kWh, occurrence/audit times. |
-| top_up_entries | Meter FK, positive NUMERIC(12,3) kWh, occurrence/audit times. |
 | reminder_settings | Disabled-by-default monthly/low-balance preferences. |
 | reminder_deliveries | Durable pending/sent claims and per-meter deduplication. |
 
@@ -195,7 +196,7 @@ a live transition/reset, sharing activation, seed replay or future feature.
 
 Task 092's guest slice required no database/schema changes.
 
-Guest browser storage keeps meter names and balance/top-up domain records;
+Guest browser storage keeps meter names and dated balance records;
 authenticated users keep using this backend/schema. Do not mirror auth, membership
 or reminder tables in local storage. Review only actual API/shape barriers to a
 small local/API storage boundary. No new index/table is planned. Preserve existing

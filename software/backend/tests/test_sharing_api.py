@@ -80,7 +80,6 @@ def test_all_protected_paths_deny_nonmembers_and_immediate_removal(sharing_case:
     assert owner.client.post(base + "/members", json={"email": member.email}).status_code == 200
     occurred = (datetime.now(UTC) - timedelta(days=1)).isoformat()
     balance = owner.client.post(base + "/balances", json={"balance_kwh": "40", "occurred_at": occurred}).json()
-    top_up = owner.client.post(base + "/top-ups", json={"top_up_kwh": "20", "occurred_at": occurred}).json()
     target_email = case.email("must-not-exist")
     settings = {"monthly_enabled": False, "monthly_day": 1, "low_balance_enabled": False, "low_balance_days": "3", "timezone": "UTC"}
     operations = [
@@ -90,10 +89,6 @@ def test_all_protected_paths_deny_nonmembers_and_immediate_removal(sharing_case:
         ("GET", base + f"/balances/{balance['id']}", None),
         ("PATCH", base + f"/balances/{balance['id']}", {"balance_kwh": "30", "occurred_at": occurred}),
         ("DELETE", base + f"/balances/{balance['id']}", None),
-        ("GET", base + "/top-ups", None), ("POST", base + "/top-ups", {"top_up_kwh": "30", "occurred_at": occurred}),
-        ("GET", base + f"/top-ups/{top_up['id']}", None),
-        ("PATCH", base + f"/top-ups/{top_up['id']}", {"top_up_kwh": "30", "occurred_at": occurred}),
-        ("DELETE", base + f"/top-ups/{top_up['id']}", None),
         ("GET", base + "/reminders", None), ("PATCH", base + "/reminders", settings),
         ("GET", base + "/members", None), ("POST", base + "/members", {"email": target_email}),
         ("DELETE", base + f"/members/{owner.id}", None),
@@ -132,7 +127,7 @@ def test_shared_member_and_nonmember_admin_can_manage_and_delete(sharing_case: S
         assert actor.client.get(base + "/members").status_code == 200
         assert actor.client.patch(base, json={"name": "Renamed " + str(actor.id)}).status_code == 200
         occurred = (datetime.now(UTC) - timedelta(days=2)).isoformat()
-        for segment, key in (("balances", "balance_kwh"), ("top-ups", "top_up_kwh")):
+        for segment, key in (("balances", "balance_kwh"),):
             record = actor.client.post(base + "/" + segment, json={key: "50", "occurred_at": occurred})
             assert record.status_code == 201
             record_url = base + "/" + segment + "/" + record.json()["id"]
@@ -158,6 +153,6 @@ def test_shared_member_and_nonmember_admin_can_manage_and_delete(sharing_case: S
         assert actor.client.delete(base + "/members/9223372036854775807").status_code == 404
         assert actor.client.delete(base).status_code == 204
         with connect_database() as connection:
-            for table in ("meters", "user_meters", "balance_entries", "top_up_entries", "reminder_settings", "reminder_deliveries"):
+            for table in ("meters", "user_meters", "balance_entries", "reminder_settings", "reminder_deliveries"):
                 field = "id" if table == "meters" else "meter_id"
                 assert connection.execute(f"SELECT count(*) FROM monitor.{table} WHERE {field} = %s", (meter["id"],)).fetchone() == (0,)

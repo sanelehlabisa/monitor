@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import App from './App';
 import { LoginPage } from './routes/login/LoginPage';
@@ -13,6 +13,8 @@ import { MeterDetailsPage } from './routes/meters/MeterDetailsPage';
 import { Navigation } from './components/Navigation';
 import type { Forecast } from './lib/api';
 import { utcDateDisplay } from './lib/dateTime';
+import { GUEST_KEY, loadGuestMeter } from './routes/guest/localMeter';
+import { forecastLocally } from './routes/guest/forecast';
 
 const noAction = () => undefined;
 const yes = async () => true;
@@ -32,6 +34,46 @@ const notEnoughForecast: Forecast = {
   intervals_used: 0,
 };
 describe('Monitor authentication UI', () => {
+  it('keeps old guest balances while removing stored top-up history', () => {
+    const meterId = '00000000-0000-0000-0000-000000000001';
+    const at = '2026-10-09T10:00:00Z';
+    let raw = JSON.stringify({ version: 1,
+      meter: { id: meterId, name: 'Home', created_at: at, updated_at: at },
+      balances: [{ id: '00000000-0000-0000-0000-000000000010', meter_id: meterId,
+        balance_kwh: '42.125', occurred_at: at, created_at: at, updated_at: at }],
+      topUps: [{ top_up_kwh: '20.000' }],
+    });
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => key === GUEST_KEY ? raw : null,
+      setItem: (_key: string, value: string) => { raw = value; },
+    });
+    try {
+      const loaded = loadGuestMeter();
+      expect(loaded.data.version).toBe(2);
+      expect(loaded.data.balances[0].balance_kwh).toBe('42.125');
+      expect(raw).not.toContain('topUps');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('skips a rising guest interval and anchors the estimate to the new reading', () => {
+    const meterId = '00000000-0000-0000-0000-000000000001';
+    const start = Date.parse('2026-10-01T08:00:00Z');
+    const readings = [100, 90, 150].map((value, index) => ({
+      id: `00000000-0000-0000-0000-${String(index + 1).padStart(12, '0')}`,
+      meter_id: meterId,
+      balance_kwh: `${value}.000`,
+      occurred_at: new Date(start + index * 86_400_000).toISOString(),
+      created_at: new Date(start).toISOString(), updated_at: new Date(start).toISOString(),
+    }));
+    const result = forecastLocally(readings, new Date(start + 3 * 86_400_000));
+    expect(result.status).toBe('available');
+    expect(result.intervals_used).toBe(1);
+    expect(result.daily_usage_kwh).toBe('10.000000');
+    expect(result.estimated_balance_kwh).toBe('140.000');
+  });
+
   it('combines stacked branding, Back, email and direct red sign out in one row', () => {
     const markup = renderToStaticMarkup(
       <Navigation busy={false} onBack={noAction} onLogout={noAction}
@@ -323,7 +365,7 @@ describe('Monitor authentication UI', () => {
     expect(mineMarkup).toContain('aria-label="Add meter"');
   });
 
-  it('renders two primary record actions with forms and history initially closed', () => {
+  it('shows balance as the primary action with history initially closed', () => {
     const balance = {
       id: '00000000-0000-0000-0000-000000000010',
       meter_id: '00000000-0000-0000-0000-000000000001',
@@ -332,14 +374,6 @@ describe('Monitor authentication UI', () => {
       created_at: '2026-10-09T10:01:00Z',
       updated_at: '2026-10-09T10:01:00Z',
     };
-    const topUp = {
-      id: '00000000-0000-0000-0000-000000000020',
-      meter_id: balance.meter_id,
-      top_up_kwh: '20.500',
-      occurred_at: '2026-10-09T11:00:00Z',
-      created_at: '2026-10-09T11:01:00Z',
-      updated_at: '2026-10-09T11:01:00Z',
-    };
     const markup = renderToStaticMarkup(
       <LedgerPanel
         balances={[balance]}
@@ -347,25 +381,20 @@ describe('Monitor authentication UI', () => {
         error=""
         loading={false}
         onCreateBalance={yes}
-        onCreateTopUp={yes}
         onDelete={yes}
         onUpdate={yes}
-        topUps={[topUp]}
       />,
     );
 
     expect(markup).toContain('42.125 kWh');
     expect(markup).toContain('Record balance');
-    expect(markup).toContain('Record top-up');
+    expect(markup).not.toContain('Record top-up');
     expect(markup).not.toContain('Remaining balance (kWh)');
     expect(markup).toContain('<details');
     expect(markup).not.toMatch(/<details[^>]*\sopen(?:[\s=>])/);
-    expect(markup).toContain('Balance records');
-    expect(markup).toContain('Top-up records');
-    expect(markup).toContain('Balance history');
+    expect(markup).not.toContain('Top-up records');
     expect(markup).toContain('Actual balance');
     expect(markup).not.toContain('Purchased top-up');
-    expect(markup).not.toContain('20.500 kWh');
     expect(markup).toContain('Edit');
     expect(markup).toContain('Delete');
   });
@@ -393,10 +422,8 @@ describe('Monitor authentication UI', () => {
         error=""
         loading={false}
         onCreateBalance={yes}
-        onCreateTopUp={yes}
         onDelete={yes}
         onUpdate={yes}
-        topUps={[]}
       />,
     );
 
@@ -486,7 +513,7 @@ describe('Monitor authentication UI', () => {
     );
 
     expect(markup).toContain('Inconsistent history');
-    expect(markup).toContain('withheld estimates');
+    expect(markup).toContain('cannot use this history yet');
     expect(markup).not.toContain('Planning estimate');
   });
 

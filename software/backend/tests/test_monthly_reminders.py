@@ -17,7 +17,6 @@ from app.modules.balance_entries import create_balance_entry
 from app.modules.email_delivery import EmailDeliveryError
 from app.modules.memberships import remove_member, share_member
 from app.modules.meters import Meter, create_meter, delete_meter
-from app.modules.top_up_entries import create_top_up_entry
 from tests.support import Person, SharingCase
 from tests.test_reminder_runner import RecordingSender
 from tests.test_sharing_transactions import wait_for_locks
@@ -301,8 +300,7 @@ def test_delayed_message_keeps_notification_cycle_and_uses_fresh_forecast(
     now = datetime(2024, 7, 20, 10, tzinfo=UTC)
     _job(case, meter, f"2024-02:{owner.id}")
     with connect_database() as connection:
-        create_balance_entry(connection, meter.id, owner.id, Decimal("450"), now - timedelta(days=30))
-        create_top_up_entry(connection, meter.id, owner.id, Decimal("300"), now - timedelta(days=15))
+        create_balance_entry(connection, meter.id, owner.id, Decimal("750"), now - timedelta(days=30))
         create_balance_entry(connection, meter.id, owner.id, Decimal("300"), now)
     sender = RecordingSender()
     assert _run(case, sender, now, now + timedelta(days=365)).messages_sent == 1

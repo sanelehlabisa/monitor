@@ -52,7 +52,7 @@ def test_dashboard_states_history_corrections_and_access() -> None:
         empty = owner.get(url)
         assert empty.status_code == 200
         assert empty.json()["forecast"]["status"] == "not_enough_data"
-        assert empty.json()["history"] == []
+        assert empty.json()["balances"] == []
 
         first_response = owner.post(f"{ledger_url}/balances", json={
             "balance_kwh": "50", "occurred_at": start.isoformat(),
@@ -69,17 +69,8 @@ def test_dashboard_states_history_corrections_and_access() -> None:
         assert owner.post(f"{separate_url}/balances", json={
             "balance_kwh": "80", "occurred_at": start.isoformat(),
         }).status_code == 201
-        top_up_response = owner.post(f"{ledger_url}/top-ups", json={
-            "top_up_kwh": "10", "occurred_at": (start + timedelta(days=1)).isoformat(),
-        })
-        assert top_up_response.status_code == 201
-        top_up = top_up_response.json()
-        after_purchase = owner.get(url).json()["forecast"]
-        assert after_purchase["daily_usage_kwh"] == "10.000000"
-        assert Decimal(after_purchase["estimated_balance_kwh"]) > Decimal(initial["estimated_balance_kwh"])
-        assert after_purchase["monthly_requirement_kwh"] == initial["monthly_requirement_kwh"]
         second_response = owner.post(f"{ledger_url}/balances", json={
-            "balance_kwh": "50", "occurred_at": (start + timedelta(days=2)).isoformat(),
+            "balance_kwh": "40", "occurred_at": (start + timedelta(days=2)).isoformat(),
         })
         assert second_response.status_code == 201
         second = second_response.json()
@@ -101,40 +92,34 @@ def test_dashboard_states_history_corrections_and_access() -> None:
         assert Decimal(forecast["recommended_monthly_top_up_kwh"]) == expected_extra
         assert Decimal(forecast["monthly_requirement_kwh"]) == Decimal(5 * forecast["planning_days"])
         assert available["latest_actual_balance"]["id"] == second["id"]
-        assert [item["kind"] for item in available["history"]] == [
-            "balance",
-            "top_up",
-            "balance",
-        ]
+        assert len(available["balances"]) == 2
         assert other.get(url).status_code == 404
         assert admin.get(url).status_code == 200
 
         assert owner.patch(f"{ledger_url}/balances/{second['id']}", json={
             "balance_kwh": "70", "occurred_at": second["occurred_at"],
         }).status_code == 200
-        assert owner.get(url).json()["forecast"]["status"] == "inconsistent_history"
+        increased = owner.get(url).json()["forecast"]
+        assert increased["status"] == "available"
+        assert increased["intervals_used"] == 0
 
         assert owner.patch(f"{ledger_url}/balances/{second['id']}", json={
-            "balance_kwh": "50", "occurred_at": second["occurred_at"],
+            "balance_kwh": "40", "occurred_at": second["occurred_at"],
         }).status_code == 200
         corrected = owner.get(url).json()
         assert corrected["forecast"]["status"] == "available"
-        assert corrected["top_ups"][0]["id"] == top_up["id"]
         assert corrected["balances"][-1]["id"] == first["id"]
 
         assert owner.delete(f"{ledger_url}/balances/{second['id']}").status_code == 204
         reverted = owner.get(url).json()["forecast"]
         assert reverted["daily_usage_kwh"] == "10.000000"
         assert reverted["intervals_used"] == 0
-        assert owner.delete(f"{ledger_url}/top-ups/{top_up['id']}").status_code == 204
-        without_purchase = owner.get(url).json()["forecast"]
-        assert Decimal(without_purchase["estimated_balance_kwh"]) < Decimal(reverted["estimated_balance_kwh"])
         assert owner.patch(f"{ledger_url}/balances/{first['id']}", json={
             "balance_kwh": "60", "occurred_at": (start + timedelta(days=1)).isoformat(),
         }).status_code == 200
         edited = owner.get(url).json()["forecast"]
         assert edited["latest_actual_balance_kwh"] == "60.000"
-        assert Decimal(edited["estimated_balance_kwh"]) > Decimal(without_purchase["estimated_balance_kwh"])
+        assert Decimal(edited["estimated_balance_kwh"]) > Decimal(reverted["estimated_balance_kwh"])
         assert owner.delete(f"{ledger_url}/balances/{first['id']}").status_code == 204
         emptied = owner.get(url).json()["forecast"]
         assert emptied["status"] == "not_enough_data"

@@ -5,7 +5,8 @@
 Prepaid-electricity planner. Source has a local-only `/guest` workspace for one
 meter, with the existing forecast/ledger UI. The owner reports a deployed web
 app; its exact current source revision has not been rechecked. Account access uses email OTP.
-Users record balance/top-up kWh and occurrence times.
+Users record dated balance kWh only. Top-up entry is retired in source; the
+existing database table remains until the approved upgrade is applied.
 Named meters can be shared; members and DB `users.type=admin` have full access
 within their scope. Open signup creates regular users; roles never come from
 email/environment. Fresh seeds create the approved admin in both modes and
@@ -29,13 +30,17 @@ only monthly planning is automated. Production activation remains explicit.
 
 On 5 December 2026 the owner chose a balance-first Android/iOS direction after
 about two weeks of web promotion without observed uptake. [Tickets 112–121](../software/next-iteration.md)
-plan optional inferred/top-up confirmation, straight-line forecasts with both
+plan balance-only readings, straight-line forecasts with both
 30 kWh reserve and monthly-1st purchase options, a web flow, Expo mobile guest/
 account access, weekly local run-out reminders, a 30 kWh warning, a small beta,
-then backend OCR research/integration. The 30 kWh threshold is hardcoded for now;
-OCR proposes a balance/time for user confirmation. No app implementation, live
-data change or deployment is part of this ticket-planning pass. Older open guest
+then backend OCR research/integration. Tasks 112/123 implement balance-only
+entry in source: rising intervals are skipped for rate learning; no top-up
+input or comparison threshold. The 30 kWh low-balance reserve is hardcoded;
+OCR proposes a balance/time for user confirmation. No live database change or
+deployment is part of this code change. Older open guest
 account-save, remembered-login and release tickets keep their IDs.
+Task 125 keeps the shared balance form inline, with a compact Record balance
+button and visible, prefilled observation time. Broader UI polish is Task 124.
 Task 122 implements one closed Show more disclosure in the shared web forecast
 panel for Additional top-up, Monthly requirement and calculation details. The
 main current balance/run-out stays visible; future Tickets 114/116 reuse/mirror it.

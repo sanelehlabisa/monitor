@@ -10,7 +10,7 @@ from app.endpoints.ledger import _forecast_response
 from app.modules.forecasting import run_forecast_model
 from app.modules.reminder_deliveries import ReminderCandidate
 from app.modules.reminder_runner import _due_reminders, build_monthly_reminder_message
-from tests.test_forecasting import _balance, _top_up
+from tests.test_forecasting import _balance
 
 
 @mark.parametrize("year,month,planning_year,planning_month,days,extra", [
@@ -26,7 +26,7 @@ def test_calendar_length_uses_current_balance_without_future_depletion(
     """All month lengths subtract today's 300 kWh, not balance at the future 1st."""
     as_of = datetime(year, month, 15, 9, 17, 23, 123456, tzinfo=UTC)
     result = run_forecast_model(
-        [_balance("450", as_of - timedelta(days=10)), _balance("300", as_of)], [], as_of,
+        [_balance("450", as_of - timedelta(days=10)), _balance("300", as_of)], as_of,
     )
     assert result.planning_at == datetime(planning_year, planning_month, 1, tzinfo=UTC)
     assert result.planning_days == days
@@ -47,7 +47,7 @@ def test_calendar_length_uses_current_balance_without_future_depletion(
 ])
 def test_calendar_always_advances_on_the_first(as_of: datetime, target: datetime, days: int) -> None:
     """A date's exact UTC month determines planning, even without observations."""
-    result = run_forecast_model([], [], as_of)
+    result = run_forecast_model([], as_of)
     assert result.planning_at == target
     assert result.planning_days == days
     assert result.status == "not_enough_data"
@@ -57,7 +57,7 @@ def test_calendar_always_advances_on_the_first(as_of: datetime, target: datetime
 
 @mark.parametrize("history,status", [
     ("empty", "not_enough_data"),
-    ("increase", "inconsistent_history"), ("duplicate", "inconsistent_history"),
+    ("duplicate", "inconsistent_history"),
     ("future", "inconsistent_history"),
 ])
 def test_unavailable_estimates_keep_calendar_metadata(history: str, status: str) -> None:
@@ -65,11 +65,10 @@ def test_unavailable_estimates_keep_calendar_metadata(history: str, status: str)
     as_of = datetime(2027, 1, 20, 9, tzinfo=UTC)
     balances = {
         "empty": [],
-        "increase": [_balance("10", as_of - timedelta(days=1)), _balance("11", as_of)],
         "duplicate": [_balance("10", as_of), _balance("10", as_of)],
         "future": [_balance("10", as_of), _balance("9", as_of + timedelta(days=1))],
     }[history]
-    result = run_forecast_model(balances, [], as_of)
+    result = run_forecast_model(balances, as_of)
     assert result.status == status
     assert result.planning_at == datetime(2027, 2, 1, tzinfo=UTC)
     assert result.planning_days == 28
@@ -82,7 +81,7 @@ def test_unavailable_estimates_keep_calendar_metadata(history: str, status: str)
 def test_default_rate_uses_actual_planning_month_length(year: int, month: int, days: int) -> None:
     """The initial assumption changes rate eligibility, not monthly planning math."""
     as_of = datetime(year, month, 20, 9, tzinfo=UTC)
-    result = run_forecast_model([_balance("20", as_of)], [], as_of)
+    result = run_forecast_model([_balance("20", as_of)], as_of)
     assert result.planning_days == days
     assert result.recommended_monthly_top_up_kwh == Decimal(10 * days - 20)
     assert result.monthly_requirement_kwh == Decimal(10 * days)
@@ -92,7 +91,7 @@ def test_default_rate_uses_actual_planning_month_length(year: int, month: int, d
 def test_default_monthly_message_labels_assumption_without_low_balance_warning() -> None:
     """Monthly guidance may use the default; legacy low warnings still need history."""
     as_of = datetime(2027, 1, 31, 9, tzinfo=UTC)
-    forecast = run_forecast_model([_balance("20", as_of)], [], as_of)
+    forecast = run_forecast_model([_balance("20", as_of)], as_of)
     candidate = ReminderCandidate(uuid4(), "New home", 1, "new@example.test", True, 31, True, Decimal("3"), "UTC")
     body = build_monthly_reminder_message(candidate, forecast, "no-reply@example.test").get_content()
     assert "260.000 additional kWh" in body
@@ -107,29 +106,28 @@ def test_exact_instants_and_timezone_equivalence_preserve_current_estimates() ->
     as_of = datetime(2026, 10, 31, 23, 30, 0, 123456, tzinfo=UTC)
     latest = as_of - timedelta(hours=6)
     balances = [_balance("450", latest - timedelta(days=10)), _balance("300", latest)]
-    top_ups = [_top_up("5", latest + timedelta(hours=1))]
-    result = run_forecast_model(balances, top_ups, as_of)
-    equivalent = run_forecast_model(balances, top_ups, as_of.astimezone(timezone(timedelta(hours=2))))
+    result = run_forecast_model(balances, as_of)
+    equivalent = run_forecast_model(balances, as_of.astimezone(timezone(timedelta(hours=2))))
     assert result == equivalent
     assert result.planning_at == datetime(2026, 11, 1, tzinfo=UTC)
     assert result.planning_days == 30
-    assert result.estimated_balance_kwh == Decimal("301.250")
-    assert result.recommended_monthly_top_up_kwh == Decimal("148.750")
-    assert result.run_out_at == as_of + timedelta(seconds=float(Decimal("301.250") / 15 * 86400))
+    assert result.estimated_balance_kwh == Decimal("296.250")
+    assert result.recommended_monthly_top_up_kwh == Decimal("153.750")
+    assert result.run_out_at == as_of + timedelta(seconds=float(Decimal("296.250") / 15 * 86400))
 
 
 def test_monthly_rounding_zero_usage_and_sufficient_balance() -> None:
     """Existing rate/energy precision, genuine zero use and zero-extra clamps remain."""
     as_of = datetime(2027, 1, 20, 9, tzinfo=UTC)
     rounded = run_forecast_model(
-        [_balance("2.111", as_of - timedelta(days=1.5)), _balance("1.111", as_of)], [], as_of,
+        [_balance("2.111", as_of - timedelta(days=1.5)), _balance("1.111", as_of)], as_of,
     )
     assert rounded.daily_usage_kwh == Decimal("0.666667")
     assert rounded.recommended_monthly_top_up_kwh == Decimal("17.556")
     assert rounded.monthly_requirement_kwh == Decimal("18.667")
     for previous in ("1000", "1015"):
         result = run_forecast_model(
-            [_balance(previous, as_of - timedelta(days=1)), _balance("1000", as_of)], [], as_of,
+            [_balance(previous, as_of - timedelta(days=1)), _balance("1000", as_of)], as_of,
         )
         assert result.recommended_monthly_top_up_kwh == Decimal("0.000")
         if previous == "1000":
@@ -144,7 +142,7 @@ def test_api_and_monthly_message_share_target_and_amount() -> None:
     """The renamed response and unsent message use one result, not parallel math."""
     as_of = datetime(2027, 1, 31, 9, tzinfo=UTC)
     forecast = run_forecast_model(
-        [_balance("450", as_of - timedelta(days=10)), _balance("300", as_of)], [], as_of,
+        [_balance("450", as_of - timedelta(days=10)), _balance("300", as_of)], as_of,
     )
     response = _forecast_response(forecast)
     assert response.model_dump() == forecast.__dict__

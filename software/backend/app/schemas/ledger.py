@@ -26,15 +26,6 @@ class BalanceEntryRequest(BaseModel):
     _validate_time = field_validator("occurred_at")(_past_aware_time)
 
 
-class TopUpEntryRequest(BaseModel):
-    """Validated purchased-energy input."""
-
-    top_up_kwh: Decimal = Field(gt=0, max_digits=12, decimal_places=3)
-    occurred_at: datetime
-
-    _validate_time = field_validator("occurred_at")(_past_aware_time)
-
-
 class BalanceEntryResponse(BaseModel):
     """One factual actual-balance record."""
 
@@ -44,26 +35,6 @@ class BalanceEntryResponse(BaseModel):
     occurred_at: datetime
     created_at: datetime
     updated_at: datetime
-
-
-class TopUpEntryResponse(BaseModel):
-    """One factual purchased-energy record."""
-
-    id: UUID
-    meter_id: UUID
-    top_up_kwh: Decimal
-    occurred_at: datetime
-    created_at: datetime
-    updated_at: datetime
-
-
-class HistoryEntryResponse(BaseModel):
-    """One clearly labelled factual event in combined ledger history."""
-
-    kind: Literal["balance", "top_up"]
-    id: UUID
-    kwh: Decimal
-    occurred_at: datetime
 
 
 class ForecastResponse(BaseModel):
@@ -89,6 +60,4 @@ class DashboardResponse(BaseModel):
 
     latest_actual_balance: BalanceEntryResponse | None
     balances: list[BalanceEntryResponse]
-    top_ups: list[TopUpEntryResponse]
-    history: list[HistoryEntryResponse]
     forecast: ForecastResponse

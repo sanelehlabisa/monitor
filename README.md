@@ -1,10 +1,10 @@
 # Monitor
 
-Plan prepaid electricity use with simple kWh calculations. Record balances and
-top-ups to estimate current balance, days remaining, run-out and monthly needs.
+Plan prepaid electricity use with simple kWh calculations. Record dated balances
+to estimate current balance, days remaining, run-out and monthly needs.
 
 Home has one Log in button. The next page offers email login or Use without
-logging in for one local guest meter, with balance/top-up history and forecasts.
+logging in for one local guest meter, with balance history and forecasts.
 Signed-in users keep using the backend.
 Local saving cannot guarantee recovery after browser data is cleared. This change
 exists in source; the exact revision running on the owner's deployed web app has
@@ -26,8 +26,9 @@ React, Material UI, FastAPI, PostgreSQL and direct SQL.
 | 4 | 119 | Small mobile beta and feedback review |
 | 5 | 120–121 | Optional backend OCR after a small accuracy trial |
 
-[Agreed product rules and ticket scope](software/next-iteration.md). These tickets
-are plans; none approves implementation or deployment.
+[Agreed product rules and ticket scope](software/next-iteration.md). The revised
+balance-only Tasks 112 and 123 have implementation approval; the other tickets
+remain plans. Deployment is separate.
 
 ## Earlier open tickets
 
@@ -51,9 +52,10 @@ and [release plan](software/README.md#planned-validation-and-release).
 ## Current behavior
 
 One actual balance uses a labelled 10 kWh/day assumption. Valid later readings
-supply that meter's measured use; inconsistent history does not fall back
-silently. Planning targets the next UTC 1st and the actual month's length.
-Purchases/balances are kWh; no meter serial number is needed.
+supply that meter's measured use when the balance falls or stays level. Rising
+intervals are skipped; the latest actual balance remains the forecast anchor.
+Planning targets the next UTC 1st and the actual month's length. No meter
+serial number is needed.
 
 ## Repository
 

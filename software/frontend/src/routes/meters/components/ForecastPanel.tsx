@@ -77,8 +77,7 @@ export function ForecastPanel({ forecast, loading }: ForecastPanelProps) {
       {forecast.status === 'inconsistent_history' && (
         <Alert severity="warning">
           <Typography sx={{ fontWeight: 800 }}>Inconsistent history</Typography>
-          Check balance times and top-ups. The recorded history implies an
-          unexplained balance increase, so Monitor has withheld estimates.
+          Check the recorded balance dates and times. Monitor cannot use this history yet.
         </Alert>
       )}
 

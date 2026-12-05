@@ -1,4 +1,4 @@
-import type { BalanceEntry, Forecast, TopUpEntry } from '../../lib/api';
+import type { BalanceEntry, Forecast } from '../../lib/api';
 
 const DAY_MS = 86_400_000n;
 const positive = (value: bigint): bigint => value > 0n ? value : 0n;
@@ -23,7 +23,7 @@ export function energyUnits(value: string): bigint {
 
 /** Mirror the Python forecast using integer energy/rate units and UTC milliseconds. */
 export function forecastLocally(
-  balances: BalanceEntry[], topUps: TopUpEntry[], now = new Date(),
+  balances: BalanceEntry[], now = new Date(),
 ): Forecast {
   const planning = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
   const following = new Date(Date.UTC(planning.getUTCFullYear(), planning.getUTCMonth() + 1, 1));
@@ -41,24 +41,23 @@ export function forecastLocally(
   if (!latest) return result;
   result.status = 'inconsistent_history';
   if (Date.parse(latest.occurred_at) > now.getTime()) return result;
-  const topUpsBetween = (after: string, until: string): bigint => topUps.reduce((total, entry) =>
-    timestamp(after) < timestamp(entry.occurred_at) && timestamp(entry.occurred_at) <= timestamp(until)
-      ? total + energyUnits(entry.top_up_kwh) : total, 0n);
   let consumption = 0n;
   let elapsed = 0n;
+  let intervalsUsed = 0;
   for (let index = 1; index < ordered.length; index++) {
     const previous = ordered[index - 1];
     const current = ordered[index];
     const duration = timestamp(current.occurred_at) - timestamp(previous.occurred_at);
-    const used = energyUnits(previous.balance_kwh)
-      + topUpsBetween(previous.occurred_at, current.occurred_at) - energyUnits(current.balance_kwh);
-    if (duration <= 0n || used < 0n) return result;
+    const used = energyUnits(previous.balance_kwh) - energyUnits(current.balance_kwh);
+    if (duration <= 0n) return result;
+    if (used < 0n) continue;
     elapsed += duration;
     consumption += used;
+    intervalsUsed++;
   }
   // Rates use millionths of kWh/day; energies use thousandths of kWh.
   const rate = elapsed ? rounded(consumption * DAY_MS * 1000n, elapsed) : 10_000_000n;
-  const available = energyUnits(latest.balance_kwh) + topUpsBetween(latest.occurred_at, result.as_of);
+  const available = energyUnits(latest.balance_kwh);
   const balance = rounded(positive(available * DAY_MS * 1000n
     - rate * (BigInt(now.getTime()) - timestamp(latest.occurred_at))), DAY_MS * 1000n);
   const monthly = rate * BigInt(planningDays);
@@ -71,7 +70,7 @@ export function forecastLocally(
     ...result, status: 'available', daily_usage_kwh: decimal(rate, 6),
     estimated_balance_kwh: decimal(balance, 3),
     remaining_days: rate ? decimal(rounded(balance * 100_000n, rate), 2) : null,
-    run_out_at: runOut, intervals_used: ordered.length - 1,
+    run_out_at: runOut, intervals_used: intervalsUsed,
     recommended_monthly_top_up_kwh: rate
       ? decimal(rounded(positive(monthly - balance * 1000n), 1000n), 3) : '0.000',
     monthly_requirement_kwh: decimal(rounded(monthly, 1000n), 3),

@@ -26,15 +26,6 @@ export type BalanceEntry = {
   updated_at: string;
 };
 
-export type TopUpEntry = {
-  id: string;
-  meter_id: string;
-  top_up_kwh: string;
-  occurred_at: string;
-  created_at: string;
-  updated_at: string;
-};
-
 export type Forecast = {
   status: 'available' | 'not_enough_data' | 'inconsistent_history';
   as_of: string;
@@ -54,13 +45,6 @@ export type Forecast = {
 export type Dashboard = {
   latest_actual_balance: BalanceEntry | null;
   balances: BalanceEntry[];
-  top_ups: TopUpEntry[];
-  history: Array<{
-    kind: 'balance' | 'top_up';
-    id: string;
-    kwh: string;
-    occurred_at: string;
-  }>;
   forecast: Forecast;
 };
 
@@ -192,42 +176,6 @@ export async function deleteBalance(
   entryId: string,
 ): Promise<void> {
   await apiRequest(`/api/meters/${meterId}/balances/${entryId}`, {
-    method: 'DELETE',
-  });
-}
-
-export function listTopUps(meterId: string): Promise<TopUpEntry[]> {
-  return apiRequest(`/api/meters/${meterId}/top-ups`);
-}
-
-export function createTopUp(
-  meterId: string,
-  topUpKwh: string,
-  occurredAt: string,
-): Promise<TopUpEntry> {
-  return apiRequest(`/api/meters/${meterId}/top-ups`, {
-    method: 'POST',
-    body: JSON.stringify({ top_up_kwh: topUpKwh, occurred_at: occurredAt }),
-  });
-}
-
-export function updateTopUp(
-  meterId: string,
-  entryId: string,
-  topUpKwh: string,
-  occurredAt: string,
-): Promise<TopUpEntry> {
-  return apiRequest(`/api/meters/${meterId}/top-ups/${entryId}`, {
-    method: 'PATCH',
-    body: JSON.stringify({ top_up_kwh: topUpKwh, occurred_at: occurredAt }),
-  });
-}
-
-export async function deleteTopUp(
-  meterId: string,
-  entryId: string,
-): Promise<void> {
-  await apiRequest(`/api/meters/${meterId}/top-ups/${entryId}`, {
     method: 'DELETE',
   });
 }

@@ -3,6 +3,7 @@
 FastAPI REST service with a reusable application factory, direct environment
 reads and a process-only health endpoint. Core settings use the `MONITOR_` prefix;
 SMTP settings use the installation's existing names in [the single template](../.env.example).
+Tasks 112/123 use balance readings only; older top-up details below are historical.
 
 ## Runtime settings
 
@@ -225,20 +226,20 @@ member operations and their response schema, with existing payloads unchanged.
   compatibility metadata, never permission overrides. Task 065 labels these
   Created by and provides on-demand sharing with membership-based My in the UI.
 
-Nested balance/top-up CRUD and dashboard/reminder settings all use the same
-member/admin access. Balance kWh is non-negative; purchases positive; both allow
-at most three decimals and timezone-aware non-future occurrence times. Actual
-balances have unique per-meter times; purchases may share times. Nested IDs are
+Nested balance CRUD and dashboard/reminder settings all use the same
+member/admin access. Balance kWh is non-negative with at most three decimals
+and a timezone-aware non-future occurrence time. Actual balances have unique
+per-meter times. Nested IDs are
 authorized together with their parent, retaining generic inaccessible errors.
 
 All forecast callers still use `app.modules.forecasting.run_forecast_model`.
 Task 080 uses DEFAULT_DAILY_USAGE_KWH (10 kWh/day) with exactly one actual balance
-at or before calculation time. Adjacent intervals from two or more readings include
-top-ups and yield one measured time-weighted daily rate. Without a balance, estimates are unavailable;
-inconsistent history stays unavailable and never falls back. The existing
+at or before calculation time. Adjacent decreasing or equal readings yield one
+measured time-weighted daily rate. Rising intervals are skipped and the latest
+actual balance anchors the forecast. Without a balance, estimates are unavailable. The existing
 available status with intervals_used=0 identifies a default estimate; UI and
 monthly email label this assumption. Legacy low-balance warnings require measured
-intervals. Later purchases and elapsed time affect current estimates as before.
+intervals. Elapsed time affects current estimates; top-up records are no longer inputs.
 Zero observed use has no finite run-out date. Dashboard output is derived,
 not stored, and includes actual records and latest actual reading/time.
 Task 066's additional monthly purchase is

@@ -18,7 +18,7 @@ import { GuestPage } from './routes/guest/GuestPage';
 import { MeterSearch } from './routes/meters/components/MeterSearch';
 import { MeterSection } from './routes/meters/components/MeterSection';
 import { ForecastPanel } from './routes/meters/components/ForecastPanel';
-import { LedgerPanel, type LedgerItem } from './routes/meters/components/LedgerPanel';
+import { LedgerPanel } from './routes/meters/components/LedgerPanel';
 import { SharingPanel } from './routes/meters/components/SharingPanel';
 import { MetersPage, type AdminMeterView } from './routes/meters/MetersPage';
 import { MeterDetailsPage } from './routes/meters/MeterDetailsPage';
@@ -29,10 +29,8 @@ import {
   ApiError,
   createBalance,
   createMeter,
-  createTopUp,
   deleteBalance,
   deleteMeter,
-  deleteTopUp,
   getCurrentUser,
   getDashboard,
   getMeter,
@@ -41,13 +39,11 @@ import {
   renameMeter,
   requestOtp,
   updateBalance,
-  updateTopUp,
   verifyOtp,
   type BalanceEntry,
   type Dashboard,
   type Forecast,
   type Meter,
-  type TopUpEntry,
   type User,
 } from './lib/api';
 
@@ -94,7 +90,6 @@ export default function App() {
   const [appliedMeterSearch, setAppliedMeterSearch] = useState('');
   const meterFilterActive = Boolean(appliedMeterSearch);
   const [balances, setBalances] = useState<BalanceEntry[]>([]);
-  const [topUps, setTopUps] = useState<TopUpEntry[]>([]);
   const [ledgerLoading, setLedgerLoading] = useState(false);
   const [ledgerBusy, setLedgerBusy] = useState(false);
   const [sharingBusy, setSharingBusy] = useState(false);
@@ -237,7 +232,6 @@ export default function App() {
     setMeterError('');
     setLedgerError('');
     setBalances([]);
-    setTopUps([]);
     setForecast(null);
   }
 
@@ -456,7 +450,6 @@ export default function App() {
 
   function applyDashboard(dashboard: Dashboard) {
     setBalances(dashboard.balances);
-    setTopUps(dashboard.top_ups);
     setForecast(dashboard.forecast);
   }
 
@@ -505,27 +498,8 @@ export default function App() {
     }
   }
 
-  async function handleCreateTopUp(kwh: string, occurredAt: string) {
-    if (!selectedMeter) return false;
-    const version = dashboardVersion.current;
-    setLedgerBusy(true);
-    setLedgerError('');
-    try {
-      const entry = await createTopUp(selectedMeter.id, kwh, occurredAt);
-      if (version !== dashboardVersion.current) return true;
-      setTopUps((current) => newestFirst([...current, entry]));
-      await loadDashboard(selectedMeter.id, true, version);
-      return true;
-    } catch (requestError) {
-      setLedgerError(ledgerFailure(requestError, 'top-up'));
-      return false;
-    } finally {
-      setLedgerBusy(false);
-    }
-  }
-
   async function handleUpdateEntry(
-    item: LedgerItem,
+    item: BalanceEntry,
     kwh: string,
     occurredAt: string,
   ) {
@@ -534,37 +508,10 @@ export default function App() {
     setLedgerBusy(true);
     setLedgerError('');
     try {
-      if (item.kind === 'balance') {
-        const entry = await updateBalance(
-          selectedMeter.id,
-          item.entry.id,
-          kwh,
-          occurredAt,
-        );
-        if (version !== dashboardVersion.current) return true;
-        setBalances((current) =>
-          newestFirst(
-            current.map((existing) =>
-              existing.id === entry.id ? entry : existing,
-            ),
-          ),
-        );
-      } else {
-        const entry = await updateTopUp(
-          selectedMeter.id,
-          item.entry.id,
-          kwh,
-          occurredAt,
-        );
-        if (version !== dashboardVersion.current) return true;
-        setTopUps((current) =>
-          newestFirst(
-            current.map((existing) =>
-              existing.id === entry.id ? entry : existing,
-            ),
-          ),
-        );
-      }
+      const entry = await updateBalance(selectedMeter.id, item.id, kwh, occurredAt);
+      if (version !== dashboardVersion.current) return true;
+      setBalances((current) => newestFirst(current.map((existing) =>
+        existing.id === entry.id ? entry : existing)));
       await loadDashboard(selectedMeter.id, true, version);
       return true;
     } catch (requestError) {
@@ -575,25 +522,15 @@ export default function App() {
     }
   }
 
-  async function handleDeleteEntry(item: LedgerItem) {
+  async function handleDeleteEntry(item: BalanceEntry) {
     if (!selectedMeter) return false;
     const version = dashboardVersion.current;
     setLedgerBusy(true);
     setLedgerError('');
     try {
-      if (item.kind === 'balance') {
-        await deleteBalance(selectedMeter.id, item.entry.id);
-        if (version !== dashboardVersion.current) return true;
-        setBalances((current) =>
-          current.filter((entry) => entry.id !== item.entry.id),
-        );
-      } else {
-        await deleteTopUp(selectedMeter.id, item.entry.id);
-        if (version !== dashboardVersion.current) return true;
-        setTopUps((current) =>
-          current.filter((entry) => entry.id !== item.entry.id),
-        );
-      }
+      await deleteBalance(selectedMeter.id, item.id);
+      if (version !== dashboardVersion.current) return true;
+      setBalances((current) => current.filter((entry) => entry.id !== item.id));
       await loadDashboard(selectedMeter.id, true, version);
       return true;
     } catch (requestError) {
@@ -647,7 +584,7 @@ export default function App() {
   }
 
   async function handleDeleteMeter(meter: Meter) {
-    if (meterBusy || ledgerBusy || sharingBusy || !window.confirm(`Delete ${meter.name}? This also deletes its balance and top-up records.`)) return;
+    if (meterBusy || ledgerBusy || sharingBusy || !window.confirm(`Delete ${meter.name}? This also deletes its balance records.`)) return;
     const listVersion = meterListVersion.current;
     setMeterBusy(true);
     setMeterError('');
@@ -724,10 +661,8 @@ export default function App() {
                             error={ledgerError}
                             loading={ledgerLoading}
                             onCreateBalance={handleCreateBalance}
-                            onCreateTopUp={handleCreateTopUp}
                             onDelete={handleDeleteEntry}
                             onUpdate={handleUpdateEntry}
-                            topUps={topUps}
                           />
                           <SharingPanel key={`${user.id}:${selectedMeter.id}`} meterId={selectedMeter.id} user={user}
                             busy={ledgerBusy || meterBusy || ledgerLoading}

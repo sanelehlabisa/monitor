@@ -21,7 +21,7 @@ def test_database_connectivity() -> None:
 
 
 def test_fresh_schema_has_domain_tables_without_fake_migration_history() -> None:
-    """Empty-volume initialization supplies nine tables, not applied markers."""
+    """Empty-volume initialization supplies eight tables, not applied markers."""
 
     with connect_database() as connection:
         tables = connection.execute(
@@ -34,7 +34,7 @@ def test_fresh_schema_has_domain_tables_without_fake_migration_history() -> None
 
     assert {row[0] for row in tables} == {
         "users", "otp_challenges", "user_sessions", "meters", "user_meters",
-        "balance_entries", "top_up_entries", "reminder_settings", "reminder_deliveries",
+        "balance_entries", "reminder_settings", "reminder_deliveries",
     }
     assert history == (None, None)
 

@@ -20,7 +20,7 @@ export function HomePage({ onLogin }: { onLogin: () => void }) {
           Know how much to buy and when.
         </Typography>
         <Typography color="text.secondary" sx={{ mt: 1.5 }}>
-          Add your meter balance and top-ups. Monitor turns your readings into simple estimates.
+          Record your meter balance. Monitor uses your readings for simple estimates.
         </Typography>
       </Box>
       <Box component="ul" sx={{ listStyle: 'none', p: 0, m: 0 }}>
