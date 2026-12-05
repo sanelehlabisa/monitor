@@ -27,8 +27,11 @@ export const theme = createTheme({
       defaultProps: { disableElevation: true, size: 'small' },
       styleOverrides: {
         root: ({ theme }) => ({ textTransform: 'none', fontWeight: 600,
+          '&.MuiButton-outlined': { backgroundColor: theme.palette.primary.light },
+          '&.MuiButton-outlined.MuiButton-colorSecondary': { backgroundColor: theme.palette.secondary.light },
+          '&.MuiButton-outlined.MuiButton-colorError': { backgroundColor: '#fff1f1' },
           '&.Mui-focusVisible': { outline: `2px solid ${theme.palette.primary.main}`, outlineOffset: 3 } }),
-        sizeSmall: { fontSize: '0.875rem' },
+        sizeSmall: { fontSize: '0.875rem', minHeight: 36 },
         sizeMedium: { fontSize: '0.875rem' },
         sizeLarge: { fontSize: '0.875rem' },
       },

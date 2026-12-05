@@ -15,9 +15,10 @@ type NavigationProps = {
 export function Navigation({ user, busy, onLogout, onBack, publicPage = false }: NavigationProps) {
   return (
     <Box component={user ? 'nav' : 'header'} aria-label={user ? 'Main navigation' : undefined}
-      sx={{ display: 'grid', alignItems: 'center', gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)', gap: 1 }}>
+      sx={{ display: 'grid', alignItems: 'center', gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)',
+        gap: 1, borderBottom: '1px solid', borderColor: 'divider', pb: 2 }}>
       {(user || publicPage) && onBack && (
-        <Button disabled={busy} onClick={onBack} size="small" startIcon={<ArrowBackIcon />}
+        <Button disabled={busy} onClick={onBack} size="small" startIcon={<ArrowBackIcon />} variant="contained"
           sx={{ gridColumn: 1, gridRow: 1, justifySelf: 'start', textTransform: 'none' }}>Back</Button>
       )}
       <Stack spacing={0.5} sx={{ gridColumn: 2, gridRow: 1, alignItems: 'center' }}>
@@ -26,7 +27,6 @@ export function Navigation({ user, busy, onLogout, onBack, publicPage = false }:
       </Stack>
       {user && (
         <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', justifySelf: 'end', gridColumn: 3, gridRow: 1, minWidth: 0, maxWidth: '100%' }}>
-          <Typography noWrap variant="body2" title={user.email} sx={{ minWidth: 0 }}>{user.email}</Typography>
           <Button color="error" variant="contained" disabled={busy} onClick={onLogout} startIcon={<LogoutIcon />}
             sx={{ flexShrink: 0, minWidth: 0, px: { xs: 0.5, sm: 1 }, whiteSpace: 'nowrap', '& .MuiButton-startIcon': { mr: 0.5 } }}>
             Sign out

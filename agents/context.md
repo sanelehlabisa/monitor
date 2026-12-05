@@ -15,10 +15,10 @@ fictional meters only in development. Existing volumes never replay seeds.
 React/Vite/Material UI; FastAPI, Psycopg and PostgreSQL with pure SQL.
 Backend: `software/backend/app/{endpoints,modules,schemas}`.
 Frontend: `software/frontend/src/{routes,components,lib}`.
-Store UTC; input/display uses local time. One actual balance uses a labelled
+Store UTC; input/display uses local time. One actual balance uses a
 10 kWh/day starting rate; valid intervals supply per-meter measured use.
-No balance/inconsistent history stays unavailable. Show current balance,
-remaining days/run-out, additional top-up and total monthly requirement.
+No balance/inconsistent history stays unavailable. The web UI shows estimated
+balance, remaining days and run-out; monthly amounts remain backend calculations.
 Plan for strictly-next UTC 1st using the actual target month's length.
 
 Opaque cookie sessions store only digests; current new-session lifetime is
@@ -41,9 +41,18 @@ deployment is part of this code change. Older open guest
 account-save, remembered-login and release tickets keep their IDs.
 Task 125 keeps the shared balance form inline, with a compact Record balance
 button and visible, prefilled observation time. Broader UI polish is Task 124.
-Task 122 implements one closed Show more disclosure in the shared web forecast
-panel for Additional top-up, Monthly requirement and calculation details. The
-main current balance/run-out stays visible; future Tickets 114/116 reuse/mirror it.
+Task 124 shows meter names as text until Edit, outlines secondary actions and
+wraps narrow history/sharing rows. Browser visual checks remain pending.
+Task 128 supersedes Tasks 126/127's Advanced layout. Both guest/account meter
+pages show an Estimate card with balance and remaining days/run-out. The current
+UI pass puts Add Balance back inside the Estimate card, beside Show more; that
+single control reveals History and Sharing below. The Meters title and Add Meter share
+one row; creation expands a name form. Meter renaming stays on list rows rather
+than the detail page. Admins see all meters by default, without My/All tabs.
+Account emails are
+absent from navigation; actions use consistent colours/icons. Roventics
+credit appears only on public entry pages. Purchase-option UI Tasks 113/114
+are deferred; mobile Ticket 116 should mirror this simple screen.
 
 68.1–68.3 implemented: `routes/guest/{GuestPage,localMeter,forecast}`,
 versioned `monitor.guest.v1` browser data and integer-unit forecast parity. Guest

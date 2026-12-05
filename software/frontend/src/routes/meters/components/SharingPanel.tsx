@@ -1,5 +1,8 @@
 import { Alert, Box, Button, CircularProgress, Stack, TextField, Typography } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
+import CloseIcon from '@mui/icons-material/Close';
+import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
+import RefreshIcon from '@mui/icons-material/Refresh';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 
@@ -23,9 +26,9 @@ function failure(error: unknown): string {
 
 /** Meter-local requests never delay forecasts or survive an account/meter change. */
 export function SharingPanel({ meterId, user, busy, onPendingChange, onChanged, onUnavailable }: SharingPanelProps) {
-  const [open, setOpen] = useState(false);
   const [members, setMembers] = useState<Member[]>([]);
   const [email, setEmail] = useState('');
+  const [adding, setAdding] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [pending, setPending] = useState(false);
   const [needsRefresh, setNeedsRefresh] = useState(false);
@@ -42,8 +45,9 @@ export function SharingPanel({ meterId, user, busy, onPendingChange, onChanged, 
   useEffect(() => {
     mounted.current = true;
     generation.current += 1;
-    setOpen(false); setMembers([]); setEmail(''); setLoaded(false);
+    setMembers([]); setEmail(''); setAdding(false); setLoaded(false);
     setPending(false); setNeedsRefresh(false); setError('');
+    void reload();
     return () => { mounted.current = false; generation.current += 1; };
   }, [meterId, user.id]);
   const current = (version: number) => mounted.current && version === generation.current && activeIdentity.current === identity;
@@ -70,8 +74,8 @@ export function SharingPanel({ meterId, user, busy, onPendingChange, onChanged, 
   async function save(member?: Member) {
     if (busy || pending || needsRefresh || !loaded) return;
     const leaving = member?.user_id === user.id;
-    if (member && !window.confirm(leaving ? 'Leave this meter? Its records will not be deleted.'
-      : `Remove ${member.email} from this meter? Its records will not be deleted.`)) return;
+    if (member && !window.confirm(leaving ? 'Remove your access to this meter? The meter and its records will stay.'
+      : `Remove ${member.email} from this meter? The meter and its records will stay.`)) return;
     const version = ++generation.current;
     let written = false;
     setPending(true); setError('');
@@ -80,7 +84,7 @@ export function SharingPanel({ meterId, user, busy, onPendingChange, onChanged, 
       else await shareMember(meterId, email);
       if (!current(version)) return;
       written = true;
-      if (!member) setEmail('');
+      if (!member) { setEmail(''); setAdding(false); }
       setNeedsRefresh(true);
       if (leaving) await onChanged(true);
       else await reload(true);
@@ -99,35 +103,36 @@ export function SharingPanel({ meterId, user, busy, onPendingChange, onChanged, 
   }
 
   return (
-    <Box component="details" open={open} onToggle={(event) => {
-      const expanded = event.currentTarget.open;
-      setOpen(expanded);
-      if (expanded && !pending) void reload(needsRefresh);
-    }} sx={{ borderTop: '1px solid', borderColor: 'divider', pt: 2 }}>
-      <Typography component="summary" sx={{ cursor: 'pointer', fontWeight: 700 }}>Sharing</Typography>
-      <Typography color="text.secondary" variant="body2" sx={{ pt: 1.5 }}>Monthly planning reminders: last day of the month, 09:00 UTC, for all members.</Typography>
-      {open && <Stack spacing={1.5} sx={{ pt: 1.5 }}>
-        <Typography color="text.secondary" variant="body2">Members can manage this meter. Sign-in still uses an email code.</Typography>
+    <Box component="section" aria-label="Sharing" sx={{ bgcolor: 'background.default', borderRadius: 2, p: 2 }}>
+      <Typography component="h3" variant="h6" sx={{ mb: 1.5 }}>Sharing</Typography>
+      <Stack spacing={1.5}>
         {error && <Alert severity="error" action={(!loaded || needsRefresh) && (
-          <Button disabled={busy || pending} onClick={() => void reload(needsRefresh)} size="small">Retry</Button>
+          <Button disabled={busy || pending} onClick={() => void reload(needsRefresh)} size="small" startIcon={<RefreshIcon />}>Retry</Button>
         )}>{error}</Alert>}
         {pending && <CircularProgress aria-label="Updating sharing" size={22} />}
-        <Box component="form" onSubmit={add} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <TextField fullWidth required type="email" label="Member email" value={email}
+        {!adding && <Button color="secondary" disabled={busy || pending || needsRefresh || !loaded}
+          onClick={() => setAdding(true)} startIcon={<AddIcon />} sx={{ alignSelf: 'flex-end' }}
+          variant="contained">Add Member</Button>}
+        {adding && <Box component="form" onSubmit={add} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 1 }}>
+          <TextField autoFocus required type="email" label="Member email" value={email}
+            sx={{ flex: '1 1 190px', minWidth: 0 }}
             disabled={busy || pending || needsRefresh || !loaded} onChange={(event) => setEmail(event.target.value)}
             slotProps={{ htmlInput: { maxLength: 254 } }} />
-          <Button type="submit" startIcon={<AddIcon />} disabled={busy || pending || needsRefresh || !loaded || !email.trim()}>Add</Button>
-        </Box>
-        <Stack component="ul" spacing={0.5} sx={{ m: 0, p: 0, listStyle: 'none' }}>
-          {members.map((member) => <Stack component="li" key={member.user_id} direction="row" spacing={1}
-            sx={{ alignItems: 'center', borderBottom: '1px solid', borderColor: 'divider', py: 0.5 }}>
+          <Button type="submit" color="secondary" startIcon={<AddIcon />} variant="contained" disabled={busy || pending || needsRefresh || !loaded || !email.trim()}>Add Member</Button>
+          <Button type="button" disabled={busy || pending} onClick={() => setAdding(false)} startIcon={<CloseIcon />} variant="outlined">Cancel</Button>
+        </Box>}
+        <Stack component="ol" spacing={0.5} sx={{ m: 0, p: 0, listStyle: 'none' }}>
+          {members.map((member, index) => <Stack component="li" key={member.user_id} direction="row" spacing={1}
+            sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 1, bgcolor: '#f3f8fc', borderRadius: 2, p: 1.25 }}>
+            <Typography component="span" color="text.secondary" sx={{ minWidth: 28, fontVariantNumeric: 'tabular-nums' }}>{index + 1}.</Typography>
             <Typography sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{member.email}</Typography>
-            <Button size="small" color="error" disabled={busy || pending || needsRefresh}
-              aria-label={member.user_id === user.id ? 'Leave meter' : `Remove ${member.email}`}
-              onClick={() => void save(member)}>{member.user_id === user.id ? 'Leave' : 'Remove'}</Button>
+            <Button size="small" color="error" variant="contained" disabled={busy || pending || needsRefresh}
+              aria-label={member.user_id === user.id ? 'Delete my membership' : `Delete membership for ${member.email}`}
+              startIcon={<DeleteOutlinedIcon />}
+              onClick={() => void save(member)}>Delete</Button>
           </Stack>)}
         </Stack>
-      </Stack>}
+      </Stack>
     </Box>
   );
 }

@@ -12,6 +12,15 @@ Guest history is stored under `monitor.guest.v1` as version 2 balance-only data;
 valid version 1 data is migrated locally. No ledger API requests are made.
 Account import/login-and-save and three-day remembered login remain future slices.
 Tasks 112/123 supersede top-up entry described in older ticket history below.
+Task 124 displays meter names as text until Edit is chosen and makes existing
+meter/history/sharing actions clearer at narrow widths.
+The detail page shows `Meter: <name>`. Rename a meter from its row in Meters.
+The Estimate card shows balance and days/run-out, with Show more on the left and
+Add Balance on the right. Show more reveals History and Sharing below it. Meter rows have plain names
+and labelled View/Edit/Delete actions; View uses an eye icon. Add Meter expands
+the name form beside the Meters title. Admins see all meters without a My/All
+toggle. The signed-in email is absent from navigation on every page.
+The Roventics credit appears at the bottom of public entry pages only.
 
 Task 095 adds a concise product introduction and three uses on home, covering
 estimated balance, days remaining and monthly purchase planning. HomePage uses
@@ -25,7 +34,7 @@ branding assets and signed-out API denial through the frontend proxy. Those chec
 left services running then; Task 071 later found all four stopped and preserved
 that state. Its isolated real-browser functional groups passed, while framing/
 UI sign-out checks were incomplete; this is not live household/VPS acceptance.
-Task 065 adds minimal sharing and membership-aware My; Task 066 adds calendar-month planning.
+Task 065 added minimal sharing; Task 066 added calendar-month planning.
 
 Regular users receive their accessible meter memberships from the backend.
 Users whose stored type is `admin` can see every meter's creator email and the same
@@ -34,20 +43,18 @@ role badge without changing administrator access. New
 meter creation remains intentionally name-only and always belongs to the signed-
 in user.
 
-Administrators default to `My`: meters they currently belong to, including shared-in
-meters but excluding those they left. `All` shows every system meter with Created by
-labels and the same controls. Both views are server-scoped; switching views does
-not change membership or backend authority.
+Administrators see all system meters with Created by labels. Regular users see
+only their current memberships. The backend enforces access for both.
 
-Task 047 shows Search/Clear only when the selected view has more than 10
-unfiltered meters, or a query/filter is active. It sits between Meters and
-My/All on tablet/desktop and on its own header row below 600px; never on details.
+Task 047 shows Search/Clear only when the list has more than 10
+unfiltered meters, or a query/filter is active. It sits below the Meters/Add Meter
+row and never on details.
 Erasing a draft does not discard the applied filter or disable its Clear action.
 Zero/one-result searches keep the field visible; a successful full reload clears
-filtering. My/All requests the selected server scope, and create/delete keep the
+filtering. Each account requests its authorized server scope; create/delete keep the
 unfiltered count current. Account changes reset counts/query and ignore old replies.
 
-Search calls `GET /api/meters?q=...&mine=true` for My; admin All omits `mine`.
+Search calls `GET /api/meters?q=...&mine=true` for regular users; admin requests omit `mine`.
 Regular users remain limited to current memberships regardless of that flag.
 The backend matches names/current member emails. There is no duplicate
 client-side keyword matching or pagination. Visible meter rows are numbered
@@ -158,23 +165,18 @@ compatible entry links and canonicalise after sign-in. Back and logout return to
 `/meters`. Failed opens
 can be retried, and leaving a meter invalidates older dashboard responses.
 
-The signed-in container is wider. Task 040 places compact Name/Owner key-value
-rows above the full-width three-estimate planning summary (Task 065 relabels Owner
-as Created by, historical metadata only). Task 041 starts Name
-read-only: pencil enables/focuses editing, then becomes Save. Save/Enter persists;
-Escape cancels; success returns to read-only and errors retain the draft. Owner
-is always read-only. The same edit/save behaviour applies to list rows.
-The bottom Meter settings section is removed; record actions and collapsed
-forms/history are unchanged.
+The signed-in container is wider. The selected meter heading shows its name;
+name editing stays on its list row. Creator email stays available in admin list
+rows, not in details.
 
-Every accessible meter-list row has separate pencil/trash actions next to the
-meter-opening button. Pencil opens an inline name editor; Save/Enter persists,
-Escape cancels. Trash confirms the named meter and warns that its balance/top-up
-records will also be deleted. Actions do not open the meter or nest buttons.
+Every accessible meter-list row shows the name as text with View, Edit and Delete
+buttons. Edit opens an inline name editor; Save/Enter persists, Escape or Cancel
+closes it. Delete confirms the named meter and warns that its balance records
+will also be deleted. Actions do not nest buttons.
 Rename failures retain the draft for retry; conflicting controls are disabled
 while saving, without hiding the row. A rename under search refreshes the server
 query rather than introducing client-side keyword matching. Administrators have
-the same actions for every meter in All meters. Task 063 updates backend access
+the same actions for every meter in their full list. Task 063 updates backend access
 to memberships without adding sharing controls to this UI.
 
 Task 039 centralises typography in the existing MUI theme: one Arial/sans-serif
@@ -219,32 +221,23 @@ This visual pass does not complete the wider Ticket 65 usability review.
 Login and the workspace are plain sections on a white page, not enclosing cards.
 Slim blue headings and divider lines replace filled title bars. Admin-only My/All
 tabs retain their existing ARIA relationships and use the standard blue underline.
-Meter details, name-only creation and list rows are flat and divided; inputs,
-edit/delete icons and hover/focus feedback stay visible.
-
-The forecast is an open section with muted labels, blue balance/days and teal
-Additional top-up and Monthly requirement values. The requirement is total use
-for the actual planning month; the additional amount subtracts estimated balance.
-Task 082 keeps an open 2 by 2 grid from 360px upward, with subtle row dividers,
-consistent labels and 20–24px values. Narrower screens stack the figures; long
-values can wrap. It has no coloured background, rounded box or shadow.
-Latest actual reading/time and calculation time remain separate below. Record
-balance is the primary action, its form opens on demand, and History starts collapsed
-below a divider. Existing navigation, handlers, record order and math are unchanged.
+The Estimate card shows balance and remaining days side by side, with predicted
+run-out below the days. Add Balance inside the card opens its inline form.
+Show more reveals History and Sharing below it. Secondary monthly figures and
+calculation text are not shown; backend calculations and record order remain.
 
 ## Mobile flow
 
 1. Enter email and verify the one-time code.
-2. Create or select a meter/property by nickname.
-3. Review the prominent planning estimate and its latest factual reading.
-4. Select the compact Record balance button to show its inline form. The visible
+2. Select Add Meter to reveal the name field, then create or select a meter.
+3. Review the Estimate card's balance, remaining days and run-out.
+4. Select Add Balance in Estimate to show its inline form. The visible
    observation time starts at now and can be changed. Save closes the form;
    Cancel closes it without writing.
-   Expand History to correct or delete balance readings; it starts
-   closed. Use the pencil beside Name above the estimates, or pencil/trash
-   on its list row to rename/delete it.
-5. Use Refresh to request current estimates without adding a record or reopening
-   the meter. Estimates are a snapshot at the displayed local calculation time.
+   Select Show more to correct/delete readings or manage sharing. Use Edit on
+   the meter's list row to rename it.
+5. Estimates update after a reading and when the planning cycle changes. A
+   failed forecast read offers Retry.
 
 The primary entry actions must take only a few seconds on a phone. Do not require
 a municipal meter number, tariff, Rand amount, image or device setup. Show the
@@ -265,29 +258,26 @@ storage or page text.
 The signed-in home loads real nickname-only software meter profiles from the
 cookie-authenticated API. Creation asks only for a name. Selecting a meter loads
 its actual balances, shows the latest factual balance, and provides compact
-create/edit/confirmed-delete controls. The collapsed History section shows
-newest-first factual readings; the entry form opens only on request.
+create/edit/confirmed-delete controls. Show more reveals newest-first factual
+readings and sharing; the entry form opens only on request.
 
-Task 037 simplifies the selected meter dashboard around one planning summary:
-estimated balance and days remaining, a smaller predicted run-out date below
-remaining days, and a monthly purchase recommendation. Task 066 shows the next
-monthly top-up date separately in UTC and uses that full calendar month's days
-minus current estimated balance, not a future-balance projection, Rand cost or
-different learned model. Latest actual balance/observation time
-and the estimate timestamp remain visible. Record balance is the only entry
-action; its form opens on demand. The header retains the meter name/owner.
+Task 128 now shows only estimated balance, days remaining and predicted run-out
+in the Estimate card. Add Balance inside the card opens the form. History retains
+actual readings and corrections; Sharing appears beside it after Show more. The earlier
+monthly recommendation/date layout from Tasks 037/066 is no longer displayed,
+though backend monthly calculations remain for reminders.
 
-The dashboard reloads after every ledger change. Task 035 adds an icon-labelled
-Refresh action, which Task 037 moves below the primary content. It
-uses the same dashboard loader as meter opening and successful ledger changes;
+The dashboard reloads after every ledger change. The routine Refresh control is
+removed; a failed estimate read offers Retry. It uses the same dashboard loader as
+meter opening and successful ledger changes;
 there is no automatic API polling. Task 066 checks the calendar locally with
 bounded timers and focus/visibility events, fetching once when the UTC planning
 cycle expires. It defers conflicting work and preserves manual error recovery.
-Refresh is disabled while loading or saving.
+Retry is disabled while loading or saving.
 Failed reads hide estimates and show `Estimates unavailable` with retry guidance,
 not a permanent spinner. Already-loaded records remain available after failure.
 If a write succeeded, its form clears/closes and the message confirms it was saved:
-Refresh retries only the read, never the balance write. Responses
+Retry repeats only the read, never the balance write. Responses
 from a meter left, reopened or signed out of cannot overwrite the newer view.
 
 Empty or inconsistent history shows an explicit state without invented
@@ -318,7 +308,7 @@ records, not household readings. They were added once through the existing
 OTP/Mailpit and meter/ledger APIs; the application never automatically seeds data.
 Setup reuses existing named demo meters without overwriting their histories.
 
-Sign in with your configured administrator account and select the **All** tab.
+Sign in with your configured administrator account; its meter list includes all meters.
 Find owner `monitor-demo@example.test` in the labelled rows, or use header search
 when the view has more than 10 meters. Both profiles can be opened and managed with
 the normal admin controls; another regular user cannot read or modify them.
@@ -615,10 +605,10 @@ no onboarding wizard or mandatory tour.
 68.5 mobile idea. Balance-first web entry comes before the Android/iOS app;
 the folder move to `software/web` is a separate ticket. No native or OCR code
 is part of the current web release.
-Task 122 hides Additional top-up, Monthly requirement and calculation details
-behind one Show more control. Tasks 112/123 now use balance-only entry in the
-shared guest/account panel. Ticket 114 adds the later planning options;
-Ticket 116 mirrors the disclosure on mobile.
+Task 128 replaces Advanced with the two-figure Estimate card; the later UI pass
+adds one Show more control for History/Sharing. Tasks 112/123 use
+balance-only entry. Ticket 116 should mirror this layout; purchase-option
+Tickets 113/114 are deferred.
 
 Task 093 verification: build and all 44 existing checks pass. Four isolated browser
 groups cover home/choice routing, Back, guest persistence and clean copy, OTP login

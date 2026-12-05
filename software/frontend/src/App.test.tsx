@@ -6,13 +6,12 @@ import { LoginPage } from './routes/login/LoginPage';
 import { MeterSearch } from './routes/meters/components/MeterSearch';
 import { MeterSection } from './routes/meters/components/MeterSection';
 import { ForecastPanel } from './routes/meters/components/ForecastPanel';
-import { LedgerPanel } from './routes/meters/components/LedgerPanel';
+import { BalanceHistory, LedgerPanel } from './routes/meters/components/LedgerPanel';
 import { SharingPanel } from './routes/meters/components/SharingPanel';
 import { MetersPage } from './routes/meters/MetersPage';
 import { MeterDetailsPage } from './routes/meters/MeterDetailsPage';
 import { Navigation } from './components/Navigation';
 import type { Forecast } from './lib/api';
-import { utcDateDisplay } from './lib/dateTime';
 import { GUEST_KEY, loadGuestMeter } from './routes/guest/localMeter';
 import { forecastLocally } from './routes/guest/forecast';
 
@@ -74,7 +73,7 @@ describe('Monitor authentication UI', () => {
     expect(result.estimated_balance_kwh).toBe('140.000');
   });
 
-  it('combines stacked branding, Back, email and direct red sign out in one row', () => {
+  it('combines stacked branding, Back and direct red sign out in one row', () => {
     const markup = renderToStaticMarkup(
       <Navigation busy={false} onBack={noAction} onLogout={noAction}
         user={{ id: 7, email: 'admin@example.test', is_admin: true }} />,
@@ -83,7 +82,7 @@ describe('Monitor authentication UI', () => {
     expect(markup).toContain('>Sign out</button>');
     expect(markup).toContain('MuiButton-colorError');
     expect(markup).toContain('LogoutIcon');
-    expect(markup).toContain('admin@example.test');
+    expect(markup).not.toContain('admin@example.test');
     expect(markup).not.toContain('AccountCircleIcon');
     expect(markup).not.toContain('Account menu');
     expect(markup).not.toContain('aria-haspopup');
@@ -94,8 +93,7 @@ describe('Monitor authentication UI', () => {
     expect(markup).toContain('>Monitor</span>');
     expect(markup.indexOf('>Back</button>')).toBeLessThan(markup.indexOf('src="/monitor-logo.png"'));
     expect(markup.indexOf('src="/monitor-logo.png"')).toBeLessThan(markup.indexOf('>Monitor</span>'));
-    expect(markup.indexOf('>Monitor</span>')).toBeLessThan(markup.indexOf('title="admin@example.test"'));
-    expect(markup.indexOf('title="admin@example.test"')).toBeLessThan(markup.indexOf('>Sign out</button>'));
+    expect(markup.indexOf('>Monitor</span>')).toBeLessThan(markup.indexOf('>Sign out</button>'));
     expect(markup).not.toContain('Admin');
     expect(markup).not.toContain('roventics-logo.png');
     expect(markup).not.toContain('Roventics Monitor');
@@ -118,6 +116,7 @@ describe('Monitor authentication UI', () => {
     expect(list).not.toContain('>Back</button>');
     expect(list).toContain('src="/monitor-logo.png"');
     expect(list).toContain('>Sign out</button>');
+    expect(list).not.toContain('owner@example.test');
     const busy = renderToStaticMarkup(<Navigation busy onBack={noAction} onLogout={noAction} user={user} />);
     expect(busy.match(/<button\b[^>]*disabled=""/g)).toHaveLength(2);
   });
@@ -182,14 +181,10 @@ describe('Monitor authentication UI', () => {
     expect(codeMarkup).toContain('Resend code');
   });
 
-  it('renders an honest signed-in meter empty state and name-only form', () => {
+  it('renders an honest signed-in meter empty state and compact Add action', () => {
     const markup = renderToStaticMarkup(
-      <MeterSection
-        error=""
-        user={{ id: 7, email: 'user@example.test', is_admin: false }}
-      >
+      <MeterSection error="">
         <MetersPage
-          adminView="mine"
           busy={false}
           error=""
           isAdmin={false}
@@ -198,9 +193,8 @@ describe('Monitor authentication UI', () => {
           name=""
           onCreate={noAction}
           onDelete={noAction}
-          onEditNameChange={noAction}
-          onNameChange={noAction}
           onRename={yes}
+          onNameChange={noAction}
           onSelect={noAction}
           search=""
         />
@@ -210,8 +204,8 @@ describe('Monitor authentication UI', () => {
     expect(markup).toContain('Meters');
     expect(markup).toContain('No meters yet');
     expect(markup).not.toContain('MuiCard-root');
-    expect(markup).toContain('Meter name');
-    expect(markup).toContain('Add meter');
+    expect(markup).not.toContain('Meter name');
+    expect(markup).toContain('>Add Meter</button>');
     expect(markup).not.toContain('Search meters');
     expect(markup).not.toContain('Clear search');
     expect(markup).not.toContain('Sign out');
@@ -220,7 +214,9 @@ describe('Monitor authentication UI', () => {
 
   it('keeps header search clearable with an active filter and an empty draft', () => {
     const search = <MeterSearch busy={false} value="" active onChange={noAction} onSubmit={noAction} onClear={noAction} />;
-    const markup = renderToStaticMarkup(<MeterSection error="" search={search} user={{ id: 7, email: 'admin@example.test', is_admin: true }} />);
+    const markup = renderToStaticMarkup(<MetersPage busy={false} error="" isAdmin loading={false}
+      meters={[]} name="" onCreate={noAction} onDelete={noAction} onRename={yes}
+      onNameChange={noAction} onSelect={noAction} search="" searchControl={search} />);
     expect(markup).toContain('Search meters');
     expect(markup).toContain('Name or member email');
     expect(markup).toContain('aria-label="Search meters"');
@@ -228,7 +224,7 @@ describe('Monitor authentication UI', () => {
     expect(markup).toContain('aria-label="Clear search"');
     expect(markup).toContain('ClearIcon');
     expect(markup).not.toMatch(/<button\b[^>]*disabled=""/);
-    const detail = renderToStaticMarkup(<MeterSection error="" meterId="meter-id" search={search} user={{ id: 7, email: 'user@example.test', is_admin: false }} />);
+    const detail = renderToStaticMarkup(<MeterSection error="" />);
     expect(detail).not.toContain('Search meters');
     const pending = renderToStaticMarkup(<MeterSearch busy value="Home" active onChange={noAction} onSubmit={noAction} onClear={noAction} />);
     expect(pending.match(/<button\b[^>]*disabled=""/g)).toHaveLength(2);
@@ -244,7 +240,6 @@ describe('Monitor authentication UI', () => {
     };
     const listMarkup = renderToStaticMarkup(
       <MetersPage
-        adminView="mine"
         busy={false}
         error=""
         isAdmin={false}
@@ -253,23 +248,17 @@ describe('Monitor authentication UI', () => {
         name=""
         onCreate={noAction}
         onDelete={noAction}
-        onEditNameChange={noAction}
-        onNameChange={noAction}
         onRename={yes}
+        onNameChange={noAction}
         onSelect={noAction}
         search=""
       />,
     );
     const selectedMarkup = renderToStaticMarkup(
       <MeterDetailsPage
-        busy={false}
-        editName="Home"
         error=""
-        onEditNameChange={noAction}
-        onRename={yes}
-        selectedContent={
-          <ForecastPanel forecast={notEnoughForecast} loading={false} />
-        }
+        selectedContent={<ForecastPanel forecast={notEnoughForecast} loading={false}
+          action={(moreButton) => <LedgerPanel busy={false} error="" loading={false} leadingAction={moreButton} onCreateBalance={yes} />} />}
         selectedMeter={meter}
       />,
     );
@@ -278,26 +267,28 @@ describe('Monitor authentication UI', () => {
     expect(listMarkup).toContain('<ol');
     expect(listMarkup).toContain('<li');
     expect(listMarkup).toContain('>1.</span>');
-    expect(listMarkup).toContain('aria-label="Rename Home"');
+    expect(listMarkup).toContain('aria-label="View Home"');
+    expect(listMarkup).toContain('aria-label="Edit Home"');
     expect(listMarkup).toContain('aria-label="Delete Home"');
     expect(listMarkup).toContain('EditOutlinedIcon');
     expect(listMarkup).toContain('DeleteOutlinedIcon');
     expect(selectedMarkup).not.toContain('Back to meters');
-    expect(selectedMarkup).toContain('Meter details');
-    expect(selectedMarkup).toContain('Name:');
-    expect(selectedMarkup).toContain('Created by:');
-    expect(selectedMarkup).toContain('user@example.test');
-    expect(selectedMarkup).toContain('value="Home"');
-    expect(selectedMarkup).toContain('Not enough data');
-    expect(selectedMarkup).toContain('Add your first actual balance');
-    expect(selectedMarkup).toContain('aria-label="Rename Home"');
-    expect(selectedMarkup).toContain('readOnly=""');
+    expect(selectedMarkup).not.toContain('aria-label="Edit meter name"');
+    expect(selectedMarkup).toContain('Meter: Home');
+    expect(selectedMarkup).not.toContain(meter.id);
+    expect(selectedMarkup).not.toContain('Created by:');
+    expect(selectedMarkup).not.toContain('user@example.test');
+    expect(selectedMarkup).toContain('Add your first balance');
+    expect(selectedMarkup).toContain('Add Balance');
+    expect(selectedMarkup).not.toContain('>Edit</button>');
+    expect(selectedMarkup).not.toContain('Advanced');
+    expect(selectedMarkup).not.toContain('id="selected-meter-name"');
     expect(selectedMarkup).not.toContain('SaveOutlinedIcon');
     expect(selectedMarkup).not.toContain('Delete meter');
     expect(selectedMarkup).not.toContain('Meter settings');
   });
 
-  it('renders server-scoped My memberships without filtering by creator email', () => {
+  it('renders the single admin meter list with owner emails and no scope tabs', () => {
     const otherMeter = {
       id: '00000000-0000-0000-0000-000000000002',
       name: 'Shop',
@@ -316,56 +307,41 @@ describe('Monitor authentication UI', () => {
       id: '00000000-0000-0000-0000-000000000004',
       name: 'Shared home',
     };
-    const renderAdminView = (adminView: 'mine' | 'all') => renderToStaticMarkup(
-      <MeterSection
-        adminView={adminView}
-        onAdminViewChange={noAction}
-        error=""
-        user={{ id: 9, email: 'admin@example.test', is_admin: true }}
-      >
+    const markup = renderToStaticMarkup(
+      <MeterSection error="">
         <MetersPage
-          adminView={adminView}
           busy={false}
           error=""
           isAdmin
           loading={false}
-          meters={adminView === 'mine' ? [ownMeter, sharedMeter] : [ownMeter, sharedMeter, otherMeter]}
+          meters={[ownMeter, sharedMeter, otherMeter]}
           name=""
           onCreate={noAction}
           onDelete={noAction}
-          onEditNameChange={noAction}
-          onNameChange={noAction}
           onRename={yes}
+          onNameChange={noAction}
           onSelect={noAction}
           search=""
         />
       </MeterSection>,
     );
-    const mineMarkup = renderAdminView('mine');
-    const allMarkup = renderAdminView('all');
 
-    expect(mineMarkup).toContain('Meters');
-    expect(mineMarkup).not.toContain('Meter profiles');
-    expect(mineMarkup).toContain('My meters');
-    expect(mineMarkup).toContain('All meters');
-    expect(mineMarkup).toContain('Admin home');
-    expect(mineMarkup).toContain('Shared home');
-    expect(mineMarkup).not.toContain('Shop');
-    expect(allMarkup).toContain('Admin home');
-    expect(allMarkup).toContain('Shop');
-    expect(allMarkup).toContain('admin@example.test');
-    expect(allMarkup).toContain('owner@example.test');
-    expect(allMarkup).toContain('Created by');
-    expect(mineMarkup).not.toContain('aria-label="Delete Shop"');
-    expect(allMarkup).toContain('aria-label="Rename Shop"');
-    expect(allMarkup).toContain('aria-label="Delete Shop"');
-    expect(mineMarkup).toContain('role="tab"');
-    expect(mineMarkup).toContain('aria-selected="true"');
-    expect(mineMarkup).not.toContain('aria-label="Search meters"');
-    expect(mineMarkup).toContain('aria-label="Add meter"');
+    expect(markup).toContain('Meters');
+    expect(markup).not.toContain('Meter profiles');
+    expect(markup).not.toContain('role="tab"');
+    expect(markup).toContain('Admin home');
+    expect(markup).toContain('Shared home');
+    expect(markup).toContain('Shop');
+    expect(markup).toContain('admin@example.test');
+    expect(markup).toContain('owner@example.test');
+    expect(markup).toContain('Created by');
+    expect(markup).toContain('aria-label="Edit Shop"');
+    expect(markup).toContain('aria-label="Delete Shop"');
+    expect(markup).not.toContain('aria-label="Search meters"');
+    expect(markup).toContain('>Add Meter</button>');
   });
 
-  it('shows balance as the primary action with history initially closed', () => {
+  it('shows balance as the primary action with history ready for Show more', () => {
     const balance = {
       id: '00000000-0000-0000-0000-000000000010',
       meter_id: '00000000-0000-0000-0000-000000000001',
@@ -374,24 +350,31 @@ describe('Monitor authentication UI', () => {
       created_at: '2026-10-09T10:01:00Z',
       updated_at: '2026-10-09T10:01:00Z',
     };
-    const markup = renderToStaticMarkup(
+    const action = renderToStaticMarkup(
       <LedgerPanel
-        balances={[balance]}
         busy={false}
         error=""
         loading={false}
         onCreateBalance={yes}
+      />,
+    );
+    const markup = renderToStaticMarkup(
+      <BalanceHistory
+        balances={[balance]}
+        busy={false}
+        loading={false}
         onDelete={yes}
         onUpdate={yes}
       />,
     );
 
+    expect(action).toContain('Add Balance');
+    expect(action).not.toContain('History');
     expect(markup).toContain('42.125 kWh');
-    expect(markup).toContain('Record balance');
     expect(markup).not.toContain('Record top-up');
     expect(markup).not.toContain('Remaining balance (kWh)');
-    expect(markup).toContain('<details');
-    expect(markup).not.toMatch(/<details[^>]*\sopen(?:[\s=>])/);
+    expect(markup).toContain('aria-label="History"');
+    expect(markup).not.toContain('<details');
     expect(markup).not.toContain('Top-up records');
     expect(markup).toContain('Actual balance');
     expect(markup).not.toContain('Purchased top-up');
@@ -399,16 +382,17 @@ describe('Monitor authentication UI', () => {
     expect(markup).toContain('Delete');
   });
 
-  it('keeps sharing collapsed without invented member rows or invitation controls', () => {
+  it('shows concise sharing controls without invented member rows', () => {
     const markup = renderToStaticMarkup(
       <SharingPanel meterId="00000000-0000-0000-0000-000000000001"
         user={{ id: 7, email: 'member@example.test', is_admin: false }}
         busy={false} onChanged={async () => undefined} onUnavailable={noAction} onPendingChange={noAction} />,
     );
     expect(markup).toContain('Sharing');
-    expect(markup).toContain('Monthly planning reminders: last day of the month, 09:00 UTC, for all members.');
-    expect(markup).toContain('<details');
-    expect(markup).not.toMatch(/<details[^>]*\sopen(?:[\s=>])/);
+    expect(markup).not.toContain('Monthly planning reminders');
+    expect(markup).toContain('aria-label="Sharing"');
+    expect(markup).not.toContain('<details');
+    expect(markup).toContain('Add Member');
     expect(markup).not.toContain('Member email');
     expect(markup).not.toContain('Leave meter');
     expect(markup).not.toContain('Invite');
@@ -416,12 +400,10 @@ describe('Monitor authentication UI', () => {
 
   it('renders an honest empty ledger without estimates', () => {
     const markup = renderToStaticMarkup(
-      <LedgerPanel
+      <BalanceHistory
         balances={[]}
         busy={false}
-        error=""
         loading={false}
-        onCreateBalance={yes}
         onDelete={yes}
         onUpdate={yes}
       />,
@@ -431,7 +413,7 @@ describe('Monitor authentication UI', () => {
     expect(markup).not.toContain('remaining days');
   });
 
-  it('renders available forecast estimates and their factual basis', () => {
+  it('shows the two estimate figures and balance action without secondary planning values', () => {
     const forecast: Forecast = {
       status: 'available',
       as_of: '2026-10-09T12:00:00Z',
@@ -448,39 +430,26 @@ describe('Monitor authentication UI', () => {
       intervals_used: 2,
     };
 
-    const markup = renderToStaticMarkup(
-      <ForecastPanel forecast={forecast} loading={false} />,
-    );
+    const markup = renderToStaticMarkup(<ForecastPanel forecast={forecast} loading={false}
+      action={(moreButton) => <LedgerPanel busy={false} error="" loading={false} leadingAction={moreButton} onCreateBalance={yes} />}
+      more={<div>History and Sharing</div>} />);
 
-    expect(markup).toContain('Latest actual balance');
-    expect(markup).toContain('42.125 kWh');
-    expect(markup).toContain('Planning estimate');
+    expect(markup).toContain('aria-label="Estimate"');
     expect(markup).toContain('41.708 kWh');
-    expect(markup).toContain('5.000000 kWh/day');
     expect(markup).toContain('8.34 days');
     expect(markup).toContain('Predicted run-out');
-    expect(markup).toContain('Next monthly top-up:');
-    expect(markup).toContain(utcDateDisplay(forecast.planning_at));
-    expect(markup).not.toContain('(UTC)');
-    expect(markup).toContain('108.292 kWh');
-    expect(markup).toContain('Additional top-up');
-    expect(markup).toContain('Monthly requirement');
-    expect(markup).toContain('150.000 kWh');
-    expect(markup).toContain('font-variant-numeric:tabular-nums');
-    expect(markup).toContain('aria-label="Planning estimate"');
+    expect(markup).toContain('Add Balance');
+    expect(markup).toContain('Show more');
+    expect(markup).toContain('aria-expanded="false"');
+    expect(markup).not.toContain('History and Sharing');
     expect(markup).toContain('repeat(2, minmax(0, 1fr))');
-    expect(markup).not.toContain('repeat(4, minmax(0, 1fr))');
-    expect(markup).not.toContain('linear-gradient(');
-    expect(markup).not.toContain('rgba(255, 255, 255, 0.75)');
-    expect(markup).toContain('30-day planning month');
-    expect(markup).toContain('After subtracting estimated balance.');
-    expect(markup).toContain('Calculation details');
-    expect(markup).toContain('Calculated');
-    expect(markup).not.toMatch(/<details[^>]*\sopen(?:[\s=>])/);
-    expect(markup).toContain('No safety buffer applied');
+    expect(markup).not.toContain('Additional top-up');
+    expect(markup).not.toContain('Monthly requirement');
+    expect(markup).not.toContain('Calculation details');
+    expect(markup).not.toContain('Advanced');
   });
 
-  it('labels first-balance estimates as a starting rate and switches to measured use', () => {
+  it('shows a first-balance estimate without extra calculation text', () => {
     const forecast: Forecast = {
       ...notEnoughForecast, status: 'available',
       latest_actual_balance_kwh: '100.000', latest_actual_at: notEnoughForecast.as_of,
@@ -490,18 +459,10 @@ describe('Monitor authentication UI', () => {
       monthly_requirement_kwh: '300.000',
     };
     const starting = renderToStaticMarkup(<ForecastPanel forecast={forecast} loading={false} />);
-    expect(starting).toContain('Starting estimate using 10 kWh/day');
     expect(starting).toContain('100.000 kWh');
     expect(starting).toContain('10.00 days');
-    expect(starting).toContain('200.000 kWh');
-    expect(starting).toContain('300.000 kWh');
-    expect(starting).not.toContain('based on historical usage');
-    expect(starting).not.toContain('valid interval(s)');
-    expect(starting).not.toContain('Not enough data');
-
-    const measured = renderToStaticMarkup(<ForecastPanel forecast={{ ...forecast, intervals_used: 1 }} loading={false} />);
-    expect(measured).not.toContain('Starting estimate');
-    expect(measured).toContain('1 valid interval(s)');
+    expect(starting).not.toContain('200.000 kWh');
+    expect(starting).not.toContain('10 kWh/day');
   });
 
   it('withholds numbers for inconsistent forecast history', () => {
@@ -512,44 +473,14 @@ describe('Monitor authentication UI', () => {
       />,
     );
 
-    expect(markup).toContain('Inconsistent history');
-    expect(markup).toContain('cannot use this history yet');
-    expect(markup).not.toContain('Planning estimate');
-  });
-
-  it.each([
-    ['2027-02-01T00:00:00Z', 28, '120.000'],
-    ['2028-02-01T00:00:00Z', 29, '135.000'],
-    ['2026-11-01T00:00:00Z', 30, '150.000'],
-    ['2027-01-01T00:00:00Z', 31, '165.000'],
-  ] as const)('shows the backend calendar period and amount for %s', (planningAt, days, amount) => {
-    const asOf = new Date(Date.parse(planningAt) - 86_400_000).toISOString();
-    const forecast: Forecast = {
-      ...notEnoughForecast, status: 'available', as_of: asOf,
-      planning_at: planningAt, planning_days: days,
-      latest_actual_at: asOf, latest_actual_balance_kwh: '300.000',
-      estimated_balance_kwh: '300.000', daily_usage_kwh: '15.000000',
-      remaining_days: '20.00', run_out_at: new Date(Date.parse(asOf) + 20 * 86_400_000).toISOString(),
-      recommended_monthly_top_up_kwh: amount,
-      monthly_requirement_kwh: (15 * days).toFixed(3),
-    };
-    const markup = renderToStaticMarkup(<ForecastPanel forecast={forecast} loading={false} />);
-    expect(markup).toContain(utcDateDisplay(planningAt));
-    expect(markup).toContain(`${days}-day planning month`);
-    expect(markup).toContain(`${amount} kWh`);
-    expect(markup).toContain(`${(15 * days).toFixed(3)} kWh`);
-    expect(markup).toContain('300.000 kWh');
-    expect(markup).toContain('20.00 days');
-    expect(markup).toContain('Predicted run-out');
-    expect(markup).toContain('After subtracting estimated balance.');
-    expect(markup).not.toContain('next 30 days');
+    expect(markup).toContain('cannot estimate usage yet');
+    expect(markup).not.toContain('Estimated balance');
   });
 
   it.each(['not_enough_data', 'inconsistent_history'] as const)(
-    'keeps the planning date without inventing an amount for %s', (status) => {
+    'withholds planning amounts without usable data for %s', (status) => {
       const markup = renderToStaticMarkup(<ForecastPanel forecast={{ ...notEnoughForecast, status }} loading={false} />);
-      expect(markup).toContain('Next monthly top-up:');
-      expect(markup).toContain(utcDateDisplay(notEnoughForecast.planning_at));
+      expect(markup).not.toContain('Next monthly top-up:');
       expect(markup).not.toContain('Additional top-up');
       expect(markup).not.toContain('Monthly requirement');
       expect(markup).not.toContain('Predicted run-out');
@@ -563,7 +494,7 @@ describe('Monitor authentication UI', () => {
     );
 
     expect(markup).toContain('Estimates unavailable');
-    expect(markup).toContain('Refresh to try again');
+    expect(markup).toContain('Retry to load them');
     expect(markup).not.toContain('Loading forecast');
     expect(markup).not.toContain('Planning estimate');
     expect(markup).not.toContain('Not enough data');
@@ -600,7 +531,7 @@ describe('Monitor authentication UI', () => {
     expect(markup).toContain('No finite run-out');
     expect(markup).toContain('No run-out at observed use');
     expect(markup).toContain('0.000 kWh');
-    expect(markup).toContain('Next monthly top-up:');
+    expect(markup).not.toContain('Next monthly top-up:');
   });
 
 });

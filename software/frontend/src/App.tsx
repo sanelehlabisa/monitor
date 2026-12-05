@@ -18,9 +18,9 @@ import { GuestPage } from './routes/guest/GuestPage';
 import { MeterSearch } from './routes/meters/components/MeterSearch';
 import { MeterSection } from './routes/meters/components/MeterSection';
 import { ForecastPanel } from './routes/meters/components/ForecastPanel';
-import { LedgerPanel } from './routes/meters/components/LedgerPanel';
+import { BalanceHistory, LedgerPanel } from './routes/meters/components/LedgerPanel';
 import { SharingPanel } from './routes/meters/components/SharingPanel';
-import { MetersPage, type AdminMeterView } from './routes/meters/MetersPage';
+import { MetersPage } from './routes/meters/MetersPage';
 import { MeterDetailsPage } from './routes/meters/MeterDetailsPage';
 import { theme } from './lib/theme';
 import { Navigation } from './components/Navigation';
@@ -81,11 +81,9 @@ export default function App() {
   const [unfilteredMeters, setUnfilteredMeters] = useState<Meter[]>([]);
   const [selectedMeter, setSelectedMeter] = useState<Meter | null>(null);
   const [meterName, setMeterName] = useState('');
-  const [editMeterName, setEditMeterName] = useState('');
   const [metersLoading, setMetersLoading] = useState(false);
   const [meterBusy, setMeterBusy] = useState(false);
   const [meterError, setMeterError] = useState('');
-  const [adminMeterView, setAdminMeterView] = useState<AdminMeterView>('mine');
   const [meterSearch, setMeterSearch] = useState('');
   const [appliedMeterSearch, setAppliedMeterSearch] = useState('');
   const meterFilterActive = Boolean(appliedMeterSearch);
@@ -107,8 +105,8 @@ export default function App() {
   const guestPath = /^\/guest\/?$/.test(meterPath);
   const loginPath = /^\/login\/?$/.test(meterPath);
 
-  function listInView(query = '', view = adminMeterView) {
-    return listMeters(query, !user?.is_admin || view === 'mine');
+  function listInView(query = '') {
+    return listMeters(query, !user?.is_admin);
   }
 
   function setFullMeterList(items: Meter[]) {
@@ -228,7 +226,6 @@ export default function App() {
     setMeterBusy(false);
     setLedgerLoading(false);
     setSelectedMeter(null);
-    setEditMeterName('');
     setMeterError('');
     setLedgerError('');
     setBalances([]);
@@ -324,7 +321,6 @@ export default function App() {
       meterListVersion.current += 1;
       setUser(null);
       navigateToMeter(null);
-      setAdminMeterView('mine');
       setStep('choose');
       setEmail('');
     } catch {
@@ -341,7 +337,7 @@ export default function App() {
     setMeterError('');
     try {
       const meter = await createMeter(meterName);
-      if (listVersion !== meterListVersion.current) return;
+      if (listVersion !== meterListVersion.current) return false;
       setMeterName('');
       setUnfilteredMeters((current) => [...current, meter]);
       if (meterSearch.trim() || meterFilterActive) {
@@ -350,7 +346,7 @@ export default function App() {
           const items = await listInView();
           if (listVersion === meterListVersion.current) setFullMeterList(items);
         } catch {
-          if (listVersion !== meterListVersion.current) return;
+          if (listVersion !== meterListVersion.current) return false;
           setMeters((current) => [...current, meter]);
           setMeterError('Meter added, but the full list could not be reloaded.');
         }
@@ -361,13 +357,15 @@ export default function App() {
           ),
         );
       }
+      return true;
     } catch (requestError) {
-      if (listVersion !== meterListVersion.current) return;
+      if (listVersion !== meterListVersion.current) return false;
       setMeterError(
         requestError instanceof ApiError && requestError.status === 409
           ? 'You already have a meter with that name.'
           : 'The meter could not be added. Check the name and try again.',
       );
+      return false;
     } finally {
       if (listVersion === meterListVersion.current) setMeterBusy(false);
     }
@@ -378,15 +376,15 @@ export default function App() {
     await reloadMeterList(meterSearch);
   }
 
-  async function reloadMeterList(query = appliedMeterSearch, view = adminMeterView, reportError = true, workspace?: number) {
+  async function reloadMeterList(query = appliedMeterSearch, reportError = true, workspace?: number) {
     const version = ++meterListVersion.current;
     const current = () => version === meterListVersion.current && (workspace === undefined || workspace === dashboardVersion.current);
     setMetersLoading(true);
     if (reportError) setMeterError('');
     try {
       const [items, fullList] = await Promise.all([
-        listInView(query, view),
-        workspace !== undefined && query.trim() ? listInView('', view) : Promise.resolve(null),
+        listInView(query),
+        workspace !== undefined && query.trim() ? listInView('') : Promise.resolve(null),
       ]);
       if (!current()) return false;
       if (fullList) setUnfilteredMeters(fullList);
@@ -402,15 +400,15 @@ export default function App() {
     }
   }
 
-  async function handleClearMeterSearch(view = adminMeterView) {
+  async function handleClearMeterSearch() {
     setMeterSearch('');
-    await reloadMeterList('', view);
+    await reloadMeterList('');
   }
 
   async function handleSharingChanged(left: boolean, meterId: string, workspace: number) {
     if (workspace !== dashboardVersion.current) return;
     if (left) {
-      if (!user?.is_admin || adminMeterView === 'mine') {
+      if (!user?.is_admin) {
         setMeters((items) => items.filter((meter) => meter.id !== meterId));
         setUnfilteredMeters((items) => items.filter((meter) => meter.id !== meterId));
       }
@@ -419,7 +417,7 @@ export default function App() {
       navigateToMeter(null);
       return;
     }
-    const refreshed = await reloadMeterList(appliedMeterSearch, adminMeterView, false, workspace);
+    const refreshed = await reloadMeterList(appliedMeterSearch, false, workspace);
     if (!refreshed && workspace === dashboardVersion.current) throw new Error('Meter list refresh failed');
   }
 
@@ -432,7 +430,6 @@ export default function App() {
       const selected = await getMeter(meterId);
       if (version !== dashboardVersion.current) return;
       setSelectedMeter(selected);
-      setEditMeterName(selected.name);
       await loadDashboard(selected.id, false, version);
     } catch (requestError) {
       if (version === dashboardVersion.current) {
@@ -470,8 +467,8 @@ export default function App() {
       if (version === dashboardVersion.current) {
         setLedgerError(
           saved
-            ? 'The change was saved, but updated estimates could not be loaded. Refresh to try again.'
-            : 'This meter history could not be loaded. Refresh to try again.',
+            ? 'The change was saved, but updated estimates could not be loaded. Retry to load them.'
+            : 'This meter history could not be loaded. Retry to load it.',
         );
       }
     } finally {
@@ -552,7 +549,6 @@ export default function App() {
       if (listVersion !== meterListVersion.current) return true;
       setUnfilteredMeters((current) => current.map((item) => item.id === renamed.id ? renamed : item));
       setSelectedMeter((current) => current?.id === renamed.id ? renamed : current);
-      if (version === dashboardVersion.current && selectedMeter?.id === meter.id) setEditMeterName(renamed.name);
       setMeters((current) =>
         current
           .map((meter) => (meter.id === renamed.id ? renamed : meter))
@@ -612,9 +608,10 @@ export default function App() {
     <ThemeProvider theme={theme}>
       <CssBaseline />
       <Container maxWidth={user || guestPath ? 'lg' : isMeterListPath(meterPath) ? 'sm' : 'xs'}>
-        <Box component="main" sx={{ minHeight: '100vh', py: { xs: 3, sm: 4 } }}>
-          <Stack spacing={3}>
-            <Navigation user={user} publicPage={!user && (guestPath || loginPath)} busy={busy || meterBusy || ledgerBusy} onLogout={handleLogout}
+        <Box component="main" sx={{ minHeight: '100vh', py: { xs: 3, sm: 4 }, display: 'flex', flexDirection: 'column' }}>
+          <Stack spacing={3} sx={{ flex: 1 }}>
+            <Navigation user={user}
+              publicPage={!user && (guestPath || loginPath)} busy={busy || meterBusy || ledgerBusy} onLogout={handleLogout}
               onBack={user && !isMeterListPath(meterPath) ? () => navigateToMeter(null)
                 : !user && (guestPath || loginPath) ? handleEntryBack : undefined} />
             {!user && isMeterListPath(meterPath) && (
@@ -627,15 +624,6 @@ export default function App() {
             ) : user ? (
               <MeterSection
                 error={error}
-                meterId={meterIdFromPath(meterPath) ?? undefined}
-                adminView={adminMeterView}
-                busy={meterBusy || metersLoading || ledgerBusy}
-                onAdminViewChange={(view) => { setAdminMeterView(view); setFullMeterList([]); void handleClearMeterSearch(view); }}
-                search={(meterCount > 10 || meterFilterActive || meterSearch.trim()) && (
-                  <MeterSearch busy={meterBusy || metersLoading || ledgerBusy} value={meterSearch} active={meterFilterActive}
-                    onChange={setMeterSearch} onSubmit={handleSearchMeters} onClear={() => void handleClearMeterSearch()} />
-                )}
-                user={user}
               >
                 {meterBusy && !selectedMeter && !isMeterListPath(meterPath) ? (
                   <Box sx={{ display: 'grid', minHeight: 160, placeItems: 'center' }}>
@@ -643,42 +631,46 @@ export default function App() {
                   </Box>
                 ) : selectedMeter ? (
                   <MeterDetailsPage key={selectedMeter.id}
-                    busy={meterBusy || ledgerBusy || sharingBusy}
-                    editName={editMeterName}
                     error={meterError}
-                    onEditNameChange={setEditMeterName}
-                    onRename={handleRenameMeter}
                     selectedContent={
                       selectedMeter ? (
                         <Stack key={selectedMeter.id} spacing={2.5}>
                           <ForecastPanel
                             forecast={forecast}
                             loading={ledgerLoading}
+                            action={(moreButton) => <LedgerPanel
+                              busy={ledgerBusy || meterBusy || sharingBusy}
+                              error={ledgerError}
+                              leadingAction={moreButton}
+                              loading={ledgerLoading}
+                              onCreateBalance={handleCreateBalance}
+                            />}
+                            more={<Stack spacing={2}>
+                              <BalanceHistory
+                                balances={balances}
+                                busy={ledgerBusy || meterBusy || sharingBusy}
+                                loading={ledgerLoading}
+                                onDelete={handleDeleteEntry}
+                                onUpdate={handleUpdateEntry}
+                              />
+                              <SharingPanel key={`${user.id}:${selectedMeter.id}`} meterId={selectedMeter.id} user={user}
+                                busy={ledgerBusy || meterBusy || ledgerLoading}
+                                onPendingChange={setSharingBusy}
+                                onChanged={(left) => handleSharingChanged(left, selectedMeter.id, workspace)}
+                                onUnavailable={() => { if (workspace === dashboardVersion.current) void loadMeter(selectedMeter.id); }} />
+                            </Stack>}
                           />
-                          <LedgerPanel
-                            balances={balances}
-                            busy={ledgerBusy || meterBusy || sharingBusy}
-                            error={ledgerError}
-                            loading={ledgerLoading}
-                            onCreateBalance={handleCreateBalance}
-                            onDelete={handleDeleteEntry}
-                            onUpdate={handleUpdateEntry}
-                          />
-                          <SharingPanel key={`${user.id}:${selectedMeter.id}`} meterId={selectedMeter.id} user={user}
-                            busy={ledgerBusy || meterBusy || ledgerLoading}
-                            onPendingChange={setSharingBusy}
-                            onChanged={(left) => handleSharingChanged(left, selectedMeter.id, workspace)}
-                            onUnavailable={() => { if (workspace === dashboardVersion.current) void loadMeter(selectedMeter.id); }} />
-                          <Button
+                          {!ledgerLoading && (!forecast || Boolean(ledgerError)) && <Button
                             color="secondary"
                             disabled={ledgerLoading || ledgerBusy || meterBusy || sharingBusy}
                             onClick={() => loadDashboard(selectedMeter.id)}
                             size="small"
                             startIcon={<RefreshIcon />}
                             sx={{ alignSelf: 'flex-end' }}
+                            variant="outlined"
                           >
-                            Refresh
-                          </Button>
+                            Retry
+                          </Button>}
                         </Stack>
                       ) : undefined
                     }
@@ -686,7 +678,6 @@ export default function App() {
                   />
                 ) : (
                   <MetersPage key="list"
-                    adminView={adminMeterView}
                     busy={meterBusy || ledgerBusy}
                     error={meterError}
                     isAdmin={user.is_admin}
@@ -695,12 +686,15 @@ export default function App() {
                     name={meterName}
                     onCreate={handleCreateMeter}
                     onDelete={handleDeleteMeter}
-                    onEditNameChange={setEditMeterName}
                     onNameChange={setMeterName}
                     onRename={handleRenameMeter}
                     onRetry={() => void reloadMeterList()}
                     onSelect={(meter) => navigateToMeter(meter.id)}
                     search={appliedMeterSearch}
+                    searchControl={(meterCount > 10 || meterFilterActive || meterSearch.trim()) && (
+                      <MeterSearch busy={meterBusy || metersLoading || ledgerBusy} value={meterSearch} active={meterFilterActive}
+                        onChange={setMeterSearch} onSubmit={handleSearchMeters} onClear={() => void handleClearMeterSearch()} />
+                    )}
                   />
                 )}
               </MeterSection>
@@ -721,14 +715,14 @@ export default function App() {
                 step={step}
               />
             ) : null}
-            <Stack component="footer" spacing={1}>
+          </Stack>
+          {!user && (loginPath || isMeterListPath(meterPath)) && <Stack component="footer" spacing={1} sx={{ pt: 3 }}>
               <Box component="a" href="https://roventics.com" target="_blank" rel="noopener noreferrer" aria-label="Visit Roventics"
                 sx={{ alignSelf: 'center', display: 'flex', alignItems: 'center', gap: 0.75, color: 'common.black', textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}>
                 <Box component="img" src="/roventics-logo.png" alt="Roventics logo" width={24} height={24} sx={{ display: 'block' }} />
                 <Typography component="span" variant="caption">by Roventics</Typography>
               </Box>
-            </Stack>
-          </Stack>
+          </Stack>}
         </Box>
       </Container>
     </ThemeProvider>

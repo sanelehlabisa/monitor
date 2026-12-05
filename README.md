@@ -1,7 +1,8 @@
 # Monitor
 
-Plan prepaid electricity use with simple kWh calculations. Record dated balances
-to estimate current balance, days remaining, run-out and monthly needs.
+Record dated kWh balances to estimate current balance, days remaining and run-out.
+Monthly calculations remain in the backend for reminders; the web screen focuses
+on the two estimates.
 
 Home has one Log in button. The next page offers email login or Use without
 logging in for one local guest meter, with balance history and forecasts.
@@ -20,15 +21,15 @@ React, Material UI, FastAPI, PostgreSQL and direct SQL.
 
 | Order | Tickets | Result |
 | --- | --- | --- |
-| 1 | 112–114 | Balance-first forecast, purchase recommendations and web flow |
+| 1 | 112, 123–128 | Balance-only forecast and simple web flow; purchase-option UI is deferred |
 | 2 | 115–117 | `software/web` and Android/iOS mobile app |
 | 3 | 118 | Weekly phone reminders and 30 kWh warning |
 | 4 | 119 | Small mobile beta and feedback review |
 | 5 | 120–121 | Optional backend OCR after a small accuracy trial |
 
 [Agreed product rules and ticket scope](software/next-iteration.md). The revised
-balance-only Tasks 112 and 123 have implementation approval; the other tickets
-remain plans. Deployment is separate.
+balance-only Tasks 112 and 123 and web UI Tasks 124–128 were implemented in
+source. The mobile/OCR tickets remain plans. Deployment is separate.
 
 ## Earlier open tickets
 
@@ -51,7 +52,7 @@ and [release plan](software/README.md#planned-validation-and-release).
 
 ## Current behavior
 
-One actual balance uses a labelled 10 kWh/day assumption. Valid later readings
+One actual balance uses a 10 kWh/day starting assumption. Valid later readings
 supply that meter's measured use when the balance falls or stays level. Rising
 intervals are skipped; the latest actual balance remains the forecast anchor.
 Planning targets the next UTC 1st and the actual month's length. No meter

@@ -8,33 +8,36 @@ One balance in kWh is enough to start. Default the reading time to now and allow
 
 Use only dated balance readings. A lower later reading gives observed use over that interval; skip an interval when the balance rises, and start projecting from the new actual reading. If no usable interval remains, use the labelled 10 kWh/day starting rate. Do not ask for or store top-up amounts. A purchase can still be hidden when the later balance is lower; estimates cannot detect that reliably.
 
-Show estimated run-out and two separate planning options:
+Earlier planning ideas, now deferred from the visible app, were:
 
 - **Reserve option:** buy by the estimated date balance reaches **30 kWh**; recommend enough kWh to cover about 30 days from that date after accounting for remaining units. If already below 30 kWh, the date is now.
 - **Monthly option:** retain the next 1st-of-month plan, using the actual number of days in that month and the balance projected for that date. If the meter would run out sooner, make the reserve option prominent.
 
 All dates and amounts are estimates. Keep the separate 30 kWh low-balance reserve hardcoded for this iteration; a per-meter reserve setting is later work.
 
-Keep the first screen focused on estimated balance, remaining days, run-out and the primary buy-by recommendation. Put **Additional top-up** and **Monthly requirement**, with their explanatory text, behind a collapsed **Show more** control by default. The monthly planning option remains available there. Use the same disclosure on web and mobile; opening it does not change any calculation.
+Task 128 keeps the web screen to one Estimate card: estimated balance, remaining days and predicted run-out. The current UI puts Show more on the left and Add Balance on the right inside that card; Show more reveals History and Sharing. Meters and Add Meter share a row; the form expands on request. Admins see all meters without My/All tabs. Navigation omits account email. Additional top-up, Monthly requirement and calculation details are not shown. Backend monthly calculations remain for reminders; a later purchase-options ticket needs fresh product approval.
 
-Task 122 moved the web forecast's two secondary figures and calculation timestamps under Show more. Tasks 112/123 use balance readings only and remove top-up entry/history from source. Ticket 114 should reuse that flow. The earlier optional top-up question and 10 kWh comparison threshold are withdrawn. Existing database top-up rows remain until the separate approved SQL upgrade is applied.
+Task 128 supersedes Task 122's calculation Show more and Tasks 126/127's Advanced layout. The current Show more reveals only History and Sharing. Tasks 112/123 use balance readings only and remove top-up entry/history from source. The earlier optional top-up question and 10 kWh comparison threshold are withdrawn. Existing database top-up rows remain until the separate approved SQL upgrade is applied.
 
 ## Ordered tickets
 
 | ID | Ticket | Small result |
 | --- | --- | --- |
 | 112 | Balance-only rate | Derive usage from decreasing balance intervals, skip rising intervals, and keep backend/guest forecasts aligned. |
-| 113 | Purchase dates | Calculate reserve and monthly options with clear examples, including one reading, zero use, exhausted balance and month rollover. Keep backend/guest results aligned. |
-| 114 | Web planning options | After Task 123, show the reserve and monthly options with Task 122's Show more control; no second balance-entry implementation. |
+| 113 | Purchase dates | Deferred: revisit whether reserve/monthly options help users before adding new visible dates or amounts. |
+| 114 | Web planning options | Deferred with 113; do not restore secondary estimates or Advanced without a revised approved prompt. |
 | 115 | Web folder | Move the existing frontend to `software/web`; update Compose/build/docs paths without changing deployed behavior. Keep `software/backend` as is. |
-| 116 | Mobile guest | Add `software/mobile` with Expo/React Native for Android and iOS. Mirror the web theme, balance-first guest flow and collapsed Show more details using local storage and the same forecast contract. |
+| 116 | Mobile guest | Add `software/mobile` with Expo/React Native for Android and iOS. Mirror the simple Estimate card, its Add Balance and one Show more for History using local storage and the same forecast contract. |
 | 117 | Mobile account | Reuse email login and existing scoped API for saved meters/history. Preserve guest data and use the separately planned explicit account-save flow; no silent sync. |
 | 118 | Phone reminders | Ask permission after a forecast exists. Schedule a weekly local reminder showing estimated run-out and a separate warning when projected balance reaches 30 kWh. Reschedule on changed readings; no server push or new DB column. |
 | 119 | Mobile beta | Share a small test build, observe first balance entry and repeat use with consented feedback, and compare friction with the web experience. Do not infer the web format caused the earlier lack of users. |
 | 120 | OCR trial | In isolated backend research, try a prebuilt PyTorch-based OCR reader on consented meter photos. Check digit/unit accuracy, unreadable cases, image metadata dates, CPU cost and privacy before app integration. |
 | 121 | OCR entry | If the trial is useful, add an optional backend upload that returns a proposed kWh reading and photo time. The user edits/confirms both before saving; missing metadata defaults to now. Do not retain raw photos by default. |
-| 124 | Interface clarity | Improve button visibility, display-first editing and responsive widths; details are in `agents/work/124-interface-clarity/prompt.md`. Do after the balance-entry flow. |
+| 124 | Interface clarity | Implemented in source: display-first meter name, clearer existing actions and narrow-row wrapping. Browser visual review remains. |
 | 125 | Balance form | Implemented in source: compact Record balance button and inline form with visible, prefilled observation time; broader polish stays in Task 124. |
+| 126 | Meter planning layout | Implemented, then superseded by 128: Advanced toggle and secondary figures removed from the current UI. |
+| 127 | Meter header controls | Implemented, then simplified by 128: `Meter Name: <name>` remains; Advanced removed. |
+| 128 | Simple meter workspace | Implemented in source: two-figure Estimate card with Add balance, collapsed History/Sharing, labelled list actions and public-only credit. |
 
 Mobile uses native components; Material UI remains the web UI. Local guest records on the phone and in the browser are separate; account storage uses the existing backend. [Expo supports Android/iOS builds](https://docs.expo.dev/build/introduction/) and [local scheduled notifications](https://docs.expo.dev/versions/latest/sdk/notifications/). A [prebuilt PyTorch-based OCR option](https://github.com/JaidedAI/EasyOCR) can be evaluated in Ticket 120; no OCR dependency is added now. Backend image upload is an explicit choice for guest users because it sends their photo to the server.
 

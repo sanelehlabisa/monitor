@@ -1,10 +1,9 @@
-import { Alert, Button, Stack, Typography } from '@mui/material';
+import { Alert, Button, Stack } from '@mui/material';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
-import RefreshIcon from '@mui/icons-material/Refresh';
 import { useEffect, useRef, useState } from 'react';
 import { MeterDetailsPage } from '../meters/MeterDetailsPage';
 import { ForecastPanel } from '../meters/components/ForecastPanel';
-import { LedgerPanel } from '../meters/components/LedgerPanel';
+import { BalanceHistory, LedgerPanel } from '../meters/components/LedgerPanel';
 import { forecastLocally } from './forecast';
 import { emptyGuestMeter, GUEST_KEY, loadGuestMeter, recordGuestBalance, saveGuestMeter } from './localMeter';
 import type { GuestMeter } from './localMeter';
@@ -13,7 +12,6 @@ import type { GuestMeter } from './localMeter';
 export function GuestPage() {
   const [initial] = useState(loadGuestMeter);
   const [data, setData] = useState(initial.data);
-  const [name, setName] = useState(initial.data.meter.name);
   const [warning, setWarning] = useState(initial.warning);
   const [error, setError] = useState('');
   const [now, setNow] = useState(() => new Date());
@@ -74,7 +72,6 @@ export function GuestPage() {
       setWarning('');
       const next = emptyGuestMeter();
       setData(next);
-      setName(next.meter.name);
       setError('');
       persist(next);
     } catch {
@@ -84,7 +81,6 @@ export function GuestPage() {
 
   return (
     <Stack spacing={2.5}>
-      <Typography component="h1" variant="h4">Meter</Typography>
       {warning && <Alert severity="warning" action={protectedData.current
         ? <Button color="inherit" size="small" onClick={() => {
           if (window.confirm('Reload and discard changes that are only in this tab?')) window.location.reload();
@@ -92,24 +88,21 @@ export function GuestPage() {
         : <Button color="inherit" size="small" onClick={() => persist(data)}>Retry save</Button>}>
         {warning}
       </Alert>}
-      <MeterDetailsPage selectedMeter={data.meter} showOwner={false}
-        busy={false} error={error} editName={name} onEditNameChange={setName}
-        onRename={async (_, value) => change(() => {
-          if (!value.trim() || value.trim().length > 80) throw new Error('Use a meter name of 1–80 characters.');
-          return { ...data, meter: { ...data.meter, name: value.trim(), updated_at: new Date().toISOString() } };
-        })}
+      <MeterDetailsPage selectedMeter={data.meter}
+        error={error}
         selectedContent={<Stack spacing={2.5}>
-          <ForecastPanel forecast={forecastLocally(data.balances, now)} loading={false} />
-          <LedgerPanel key={data.meter.id} balances={data.balances}
-            busy={false} loading={false} error=""
-            onCreateBalance={(kwh, at) => change(() => recordGuestBalance(data, kwh, at))}
-            onUpdate={(item, kwh, at) => change(() => recordGuestBalance(data, kwh, at, item.id))}
-            onDelete={item => change(() => ({ ...data,
-              balances: data.balances.filter(entry => entry.id !== item.id) }))} />
-          <Stack direction="row" sx={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}>
-            <Button size="small" startIcon={<RefreshIcon />} onClick={() => setNow(new Date())}>Refresh</Button>
-            <Button size="small" color="error" startIcon={<DeleteOutlineIcon />} onClick={clear}>Clear local data</Button>
-          </Stack>
+          <ForecastPanel forecast={forecastLocally(data.balances, now)} loading={false}
+            action={(moreButton) => <LedgerPanel key={data.meter.id} busy={false} loading={false} error=""
+              leadingAction={moreButton}
+              onCreateBalance={(kwh, at) => change(() => recordGuestBalance(data, kwh, at))} />}
+            more={<Stack spacing={2}>
+              <BalanceHistory balances={data.balances} busy={false} loading={false}
+                onUpdate={(item, kwh, at) => change(() => recordGuestBalance(data, kwh, at, item.id))}
+                onDelete={item => change(() => ({ ...data,
+                  balances: data.balances.filter(entry => entry.id !== item.id) }))} />
+              <Button size="small" color="error" startIcon={<DeleteOutlineIcon />} variant="outlined"
+                sx={{ alignSelf: 'flex-start' }} onClick={clear}>Clear local data</Button>
+            </Stack>} />
         </Stack>} />
     </Stack>
   );
