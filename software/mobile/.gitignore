@@ -1,0 +1,15 @@
+node_modules/
+builds/
+dist/
+.gradle/
+**/build/
+**/local.properties
+*.apk
+*.aab
+*.jks
+*.keystore
+*.pem
+*.p12
+*.mobileprovision
+*.xcuserstate
+*.xcuserdata/

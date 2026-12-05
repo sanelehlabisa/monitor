@@ -298,7 +298,7 @@ membership access; Task 064 applied its FK/backfill transition with all data
 preserved. Read-only checks on the later user-started stack passed; it stays running.
 The earlier approved source upgrade/one-time assignment
 followed a new verified backup and isolated rehearsal before source execution.
-[Frontend Tickets 69.5/69.6](../frontend/README.md) consume the resulting access
+[Web Tickets 69.5/69.6](../web/README.md) consume the resulting access
 contract. Task 066 implements actual-calendar-month purchase planning
 instead of fixed 30 days, using current balance without projecting it to the 1st.
 Keep daily-rate/run-out logic and the research Ticket 66 adoption gate unchanged.

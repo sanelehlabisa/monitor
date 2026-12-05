@@ -22,21 +22,23 @@ React, Material UI, FastAPI, PostgreSQL and direct SQL.
 | Order | Tickets | Result |
 | --- | --- | --- |
 | 1 | 112, 123–129 | Balance-only forecast, simple web flow and direct landing entry; purchase-option UI is deferred |
-| 2 | 115–117 | `software/web` and Android/iOS mobile app |
+| 2 | 115–117, 130 | `software/web` and a local-only mobile app |
 | 3 | 118 | Weekly phone reminders and 30 kWh warning |
 | 4 | 119 | Small mobile beta and feedback review |
 | 5 | 120–121 | Optional backend OCR after a small accuracy trial |
 
 [Agreed product rules and ticket scope](software/next-iteration.md). The revised
 balance-only Tasks 112 and 123 and web UI Tasks 124–129 were implemented in
-source. The mobile/OCR tickets remain plans. Deployment is separate.
+source. Task 115 moved the web source to `software/web`; Task 130 makes the
+bundled mobile app local-only. The website and its existing accounts stay as
+they are. Phone reminders and OCR remain planned.
 
 ## Earlier open tickets
 
 Guest account saving (68.4), remembered login (68.6), usability (65), deployment
 (57.3) and beta recruitment/review (67) retain their IDs. Reconcile them with
 the new plan before implementation; preserve current accounts, sharing and admin
-access. Details: [frontend](software/frontend/README.md#ticket-68-guest-web-onboarding)
+access. Details: [web](software/web/README.md#ticket-68-guest-web-onboarding)
 and [release plan](software/README.md#planned-validation-and-release).
 
 ## Parallel and later
@@ -60,7 +62,7 @@ serial number is needed.
 
 ## Repository
 
-- [Backend](software/backend/README.md), [frontend](software/frontend/README.md)
+- [Backend](software/backend/README.md), [web](software/web/README.md)
   and [database](software/database/README.md).
 - [Deferred hardware](hardware/README.md) and [OCR](software/ocr/README.md).
 - [Agent instructions](AGENTS.md) and

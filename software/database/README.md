@@ -163,7 +163,7 @@ or DB writes. Do not rerun the committed SQL as a startup repair. See
 ## Remaining database/access work
 
 The [root roadmap](../../README.md) owns stable IDs and priority; the
-[backend](../backend/README.md) and [frontend](../frontend/README.md) define detail.
+[backend](../backend/README.md) and [web](../web/README.md) define detail.
 
 - 69.1-69.3: recovery, fresh bootstrap and DB-only roles are complete.
 - 69.4: shared authorization, preserved-data FK transition and running-stack

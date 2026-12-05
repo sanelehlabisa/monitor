@@ -14,7 +14,9 @@ fictional meters only in development. Existing volumes never replay seeds.
 
 React/Vite/Material UI; FastAPI, Psycopg and PostgreSQL with pure SQL.
 Backend: `software/backend/app/{endpoints,modules,schemas}`.
-Frontend: `software/frontend/src/{routes,components,lib}`.
+Web: `software/web/src/{routes,components,lib}`.
+Task 115 moved the web app path. Compose service names, proxy alias and ports
+remain unchanged. No service restart or deployment was part of the move.
 Store UTC; input/display uses local time. One actual balance uses a
 10 kWh/day starting rate; valid intervals supply per-meter measured use.
 No balance/inconsistent history stays unavailable. The web UI shows estimated
@@ -31,8 +33,8 @@ only monthly planning is automated. Production activation remains explicit.
 On 5 December 2026 the owner chose a balance-first Android/iOS direction after
 about two weeks of web promotion without observed uptake. [Tickets 112–121](../software/next-iteration.md)
 plan balance-only readings, straight-line forecasts with both
-30 kWh reserve and monthly-1st purchase options, a web flow, Expo mobile guest/
-account access, weekly local run-out reminders, a 30 kWh warning, a small beta,
+30 kWh reserve and monthly-1st purchase options, a web flow, a local-only
+Capacitor app, weekly local run-out reminders, a 30 kWh warning, a small beta,
 then backend OCR research/integration. Tasks 112/123 implement balance-only
 entry in source: rising intervals are skipped for rate learning; no top-up
 input or comparison threshold. The 30 kWh low-balance reserve is hardcoded;
@@ -52,7 +54,13 @@ than the detail page. Admins see all meters by default, without My/All tabs.
 Account emails are
 absent from navigation; actions use consistent colours/icons. Roventics
 credit appears only on public entry pages. Purchase-option UI Tasks 113/114
-are deferred; mobile Ticket 116 should mirror this simple screen.
+are deferred; Task 116 reuses the deployed screen through a WebView.
+Task 116 created the Android/iOS Capacitor project under `software/mobile`;
+Task 117 bundled `software/web`. Task 130 makes native startup open GuestPage
+directly, removes mobile login/browser access and Android Internet permission,
+and keeps readings only in app storage. No `server.url`, second UI, token flow,
+mobile backend or DB dependency. The deployed website/accounts remain intact.
+The APK is a debug test build; iOS signing needs Mac/Xcode and device checks are pending.
 
 68.1–68.3 implemented: `routes/guest/{GuestPage,localMeter,forecast}`,
 versioned `monitor.guest.v1` browser data and integer-unit forecast parity. Guest

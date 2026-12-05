@@ -20,7 +20,8 @@ instructions to restore top-up entry.
   datasets, plots and a rolling-linear simulator, not an application dependency.
 - [Database](database/README.md): PostgreSQL, Psycopg, fresh SQL bootstrap and
   separately approved additive upgrades.
-- [Frontend](frontend/README.md): mobile-first manual entry, estimates and history.
+- [Web](web/README.md): browser entry, estimates and history.
+- [Mobile](mobile/README.md): bundled Android/iOS local-only meter app.
 - [OCR](ocr/README.md): planned backend photo-reading research after the manual flow.
 - [Next iteration](next-iteration.md): balance-first web/mobile tickets, reminders and optional OCR.
 
@@ -161,7 +162,7 @@ from `software/`:
 
 ```powershell
 docker build --target production -t monitor-backend:production ./backend
-docker build --target production -t monitor-frontend:production ./frontend
+docker build --target production -t monitor-frontend:production ./web
 ```
 
 Production is also the default Dockerfile target. The frontend serves built React
@@ -288,7 +289,7 @@ transition, deletion/onboarding and scheduling policies must be settled in the
 relevant implementation prompt. Database details are in the
 [database README](database/README.md); role/access/reminder details in the
 [backend README](backend/README.md); sharing/planning controls in the
-[frontend README](frontend/README.md). Task 058 changes bootstrap and app-only
+[web README](web/README.md). Task 058 changes bootstrap and app-only
 development reload, leaving the current DB untouched then. Task 059 moves
 authority to DB roles while retaining owner access and the same public API/cookie
 contract; sharing is not enabled. See backend/database guidance for manual role

@@ -1,0 +1,5 @@
+{
+  "appId": "com.roventics.monitor",
+  "appName": "Monitor",
+  "webDir": "../web/dist"
+}
