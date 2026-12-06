@@ -13,7 +13,8 @@ Earlier planning ideas, now deferred from the visible app, were:
 - **Reserve option:** buy by the estimated date balance reaches **30 kWh**; recommend enough kWh to cover about 30 days from that date after accounting for remaining units. If already below 30 kWh, the date is now.
 - **Monthly option:** retain the next 1st-of-month plan, using the actual number of days in that month and the balance projected for that date. If the meter would run out sooner, make the reserve option prominent.
 
-All dates and amounts are estimates. Keep the separate 30 kWh low-balance reserve hardcoded for this iteration; a per-meter reserve setting is later work.
+All dates and amounts are estimates. The deferred purchase reserve is 30 kWh;
+the phone's low-balance alert uses 10 kWh and does not change purchase planning.
 
 Task 128 keeps the web screen to one Estimate card: estimated balance, remaining days and predicted run-out. The current UI puts Show more on the left and Add Balance on the right inside that card; Show more reveals History and Sharing. Meters and Add Meter share a row; the form expands on request. Admins see all meters without My/All tabs. Navigation omits account email. Additional top-up, Monthly requirement and calculation details are not shown. Backend monthly calculations remain for reminders; a later purchase-options ticket needs fresh product approval.
 
@@ -30,7 +31,7 @@ Task 128 supersedes Task 122's calculation Show more and Tasks 126/127's Advance
 | 116 | Mobile debug wrapper | Implemented in source: Capacitor loads the deployed HTTPS web app for full guest/account parity, with no copied UI. Android debug APK uses Docker; iOS project needs a Mac/Xcode build. Online testing only. |
 | 117 | Bundled mobile guest | Implemented, then superseded by 130: bundled web UI with account login through the phone browser. |
 | 130 | Local-history mobile | Implemented in source: open the local meter directly, remove mobile login/browser access; Task 133 later restored Internet access for photo scanning. |
-| 118 | Phone reminders | Ask permission after a forecast exists. Schedule a weekly local reminder showing estimated run-out and a separate warning when projected balance reaches 30 kWh. Reschedule on changed readings; no server push or new DB column. |
+| 118 | Phone reminders | Implemented in source: phone-only opt-in after a balance, 12 weekly estimates and one 10 kWh warning. Refresh on changed readings or app return; device timing and APK build remain to verify. |
 | 119 | Mobile beta | Share a small test build, observe first balance entry and repeat use with consented feedback, and compare friction with the web experience. Do not infer the web format caused the earlier lack of users. |
 | 120 | OCR trial | Deferred in-house OCR research, only if usage justifies replacing Gemini. |
 | 121 | OCR entry | Deferred in-house OCR integration; Task 133 covers the current provider scan. |
@@ -44,6 +45,6 @@ Task 128 supersedes Task 122's calculation Show more and Tasks 126/127's Advance
 | 128 | Simple meter workspace | Implemented in source: two-figure Estimate card with Add balance, collapsed History/Sharing, labelled list actions and public-only credit. |
 | 129 | Landing entry layout | Implemented in source: equal outer widths, code-drawn meter visual, compact benefits in the hero, and email/guest choices with an email form in the same panel. |
 
-Task 130 keeps the bundled Material UI app's single local meter, with no external `server.url` or login. Task 133 replaces Task 132's browser OCR: the shared photo picker sends a selected image through Monitor's backend to Gemini and fills a draft, never an automatic save. Manual readings and local history still work offline. The deployed website and cookie login remain separate. The APK is a debug build; phone accuracy, provider quota and release signing remain to check. Phone reminders remain Ticket 118.
+Task 130 keeps the bundled Material UI app's single local meter, with no external `server.url` or login. Task 133 replaces Task 132's browser OCR: the shared photo picker sends a selected image through Monitor's backend to Gemini and fills a draft, never an automatic save. Manual readings and local history still work offline. The deployed website and cookie login remain separate. The last completed APK predates Task 118; phone notification timing, photo accuracy, provider quota and release signing remain to check.
 
 Existing open guest account-save, remembered-login and deployment tickets retain their IDs. Reconcile them when preparing Tickets 117 and 119; do not duplicate or silently mark them complete. Hardware, payment execution and unrelated research remain outside this iteration.

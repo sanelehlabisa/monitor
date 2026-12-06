@@ -21,6 +21,8 @@ local guest history does not.
 While scanning, photo buttons give way to one centered spinner. The open form
 hides Add Balance, uses solid Save/Discard actions, and puts Show more below it.
 Guest History has a confirmed Delete All action for local records.
+Only the bundled phone app offers opt-in local notifications after a saved
+balance; the website and backend do not schedule them.
 Tasks 112/123 supersede top-up entry described in older ticket history below.
 Task 124 displays meter names as text until Edit is chosen and makes existing
 meter/history/sharing actions clearer at narrow widths.

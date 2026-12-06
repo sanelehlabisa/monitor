@@ -24,7 +24,7 @@ React, Material UI, FastAPI, PostgreSQL and direct SQL.
 | 1 | 112, 123–129 | Balance-only forecast, simple web flow and direct landing entry; purchase-option UI is deferred |
 | 2 | 115–117, 130 | `software/web` and a mobile app with local readings |
 | 3 | 131, 132, 133 | Shared web/mobile Gemini photo scan proposes a balance for review |
-| 4 | 118 | Weekly phone reminders and 30 kWh warning |
+| 4 | 118 | Weekly phone reminders and 10 kWh warning |
 | 5 | 119 | Small mobile beta and feedback review |
 | Later | 120–121 | Optional backend OCR research, if still useful |
 
@@ -34,7 +34,7 @@ source. Task 115 moved the web source to `software/web`; Task 130 makes the
 bundled mobile app local-only for records. Task 133 replaces local photo OCR
 with optional Gemini scanning through the backend. Account login and storage
 stay as they are. Phone
-reminders remain planned.
+reminders are opt-in and local to the phone.
 
 ## Earlier open tickets
 

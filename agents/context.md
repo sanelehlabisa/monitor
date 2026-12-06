@@ -36,7 +36,8 @@ plan balance-only readings, straight-line forecasts, a web flow, a local-history
 Capacitor app, photo scanning, weekly reminders and a small beta. Reserve and
 monthly-1st purchase options and in-house OCR remain deferred. Tasks 112/123 implement balance-only
 entry in source: rising intervals are skipped for rate learning; no top-up
-input or comparison threshold. The 30 kWh low-balance reserve is hardcoded;
+input or comparison threshold. The deferred purchase reserve is 30 kWh;
+Task 118's phone alert is 10 kWh.
 OCR proposes a balance/time for user confirmation. No live database change or
 deployment is part of this code change. Older open guest
 account-save, remembered-login and release tickets keep their IDs.
@@ -73,6 +74,11 @@ Task 134 keeps the shared balance form compact: photo choices yield to a
 spinner while scanning; solid Save/Discard controls sit below the inputs;
 Show more moves below an open form. Guest history calls its confirmed clear
 action Delete All. The mobile UI still uses the shared web source.
+Task 118 adds phone-only opt-in local reminders: 12 inexact Monday 09:00
+estimates and one 10 kWh alert. Changed readings or app return replace pending
+messages; disabling or Delete All cancels them. No website, backend or DB
+notification path was added. Android/iOS native sync passed; device timing and
+APK build still need verification.
 
 68.1–68.3 implemented: `routes/guest/{GuestPage,localMeter,forecast}`,
 versioned `monitor.guest.v1` browser data and integer-unit forecast parity. Guest

@@ -1,0 +1,7 @@
+# Task 118 results
+
+- Reused the guest balance history and `forecastLocally` for a phone-only reminder plan. The user opts in after a saved balance. Twelve future Monday 09:00 phone-local messages show estimated kWh/days, with one alert near 10 kWh. The plan is replaced after readings change or the app returns; Disable Reminders and Delete All cancel Monitor's pending messages.
+- Added Capacitor Local Notifications 8.3.1 to the shared web build and native project. The website never requests notification permission. The native app asks only when Enable Reminders is tapped. All scheduled messages use `isExactNotification: false`; Android's plugin-provided exact-alarm permission is removed by the app manifest. No backend, database or push service was added.
+- The source has a bounded 12-week window; an unopened app cannot refresh its forecast. The low alert is not repeated for the same readings after delivery. Notification preference and alert state stay in app-local storage.
+- Verification: 46 web checks passed, including fictional Monday/threshold, permission denial, replacement, delivered-alert and cancellation cases. TypeScript/Vite build and Android/iOS Capacitor sync passed. Production dependency audit found 0 vulnerabilities in each npm project. Merged Android manifest, physical notification timing and iOS signing remain unverified.
+- Android APK build could not start because the Docker Desktop Linux engine pipe was absent. No services, live records, deployment, commit or push changed.
