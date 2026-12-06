@@ -1,14 +1,19 @@
-import { Alert, Box, Button, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, CircularProgress, Stack, TextField, Typography } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
 import BeenhereOutlinedIcon from '@mui/icons-material/BeenhereOutlined';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import CloseIcon from '@mui/icons-material/Close';
-import { useMemo, useRef, useState } from 'react';
-import type { FormEvent, ReactNode } from 'react';
+import CameraAltOutlinedIcon from '@mui/icons-material/CameraAltOutlined';
+import CollectionsOutlinedIcon from '@mui/icons-material/CollectionsOutlined';
+import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { ChangeEvent, FormEvent, ReactNode } from 'react';
 
 import type { BalanceEntry } from '../../../lib/api';
 import { localDateTimeDisplay, localDateTimeInputValue, utcDateTimeValue } from '../../../lib/dateTime';
+import { scanMeterPhoto } from '../../../lib/photoScan';
+import { suggestedPhotoTime } from '../../guest/photoBalance';
 
 type LedgerPanelProps = {
   loading: boolean;
@@ -22,22 +27,62 @@ export function LedgerPanel({ loading, busy, error, onCreateBalance, leadingActi
   const [formOpen, setFormOpen] = useState(false);
   const [kwh, setKwh] = useState('');
   const [occurredAt, setOccurredAt] = useState(localDateTimeInputValue);
+  const [scanning, setScanning] = useState(false);
+  const [photoPreview, setPhotoPreview] = useState('');
+  const [scanNotice, setScanNotice] = useState('');
   const balanceInput = useRef<HTMLInputElement>(null);
+  const photoInput = useRef<HTMLInputElement>(null);
+  const cameraInput = useRef<HTMLInputElement>(null);
+
+  useEffect(() => () => {
+    if (photoPreview) URL.revokeObjectURL(photoPreview);
+  }, [photoPreview]);
 
   function beginRecord() {
-    if (formOpen) {
-      balanceInput.current?.focus();
-      return;
-    }
     setKwh('');
     setOccurredAt(localDateTimeInputValue());
+    setPhotoPreview('');
+    setScanNotice('');
     setFormOpen(true);
+  }
+
+  async function scanPhoto(file: File) {
+    if (scanning) return;
+    if (!file.type.startsWith('image/') || file.size > 12 * 1024 * 1024) {
+      setScanNotice('Choose an image smaller than 12 MB, or enter the kWh manually.');
+      return;
+    }
+    setScanning(true);
+    setScanNotice('');
+    try {
+      setPhotoPreview(URL.createObjectURL(file));
+      setOccurredAt(suggestedPhotoTime());
+      setKwh('');
+      const reading = await scanMeterPhoto(file);
+      if (reading === null) {
+        setScanNotice('No clear balance found. Enter the kWh manually or try another photo.');
+      } else {
+        setKwh(reading);
+      }
+    } catch (error) {
+      setScanNotice(error instanceof Error ? error.message : 'Photo scan failed. Enter the kWh manually or try again.');
+    } finally {
+      setScanning(false);
+    }
+  }
+
+  function handlePhoto(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (file) void scanPhoto(file);
   }
 
   async function handleCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (await onCreateBalance(kwh, utcDateTimeValue(occurredAt))) {
       setKwh('');
+      setPhotoPreview('');
+      setScanNotice('');
       setFormOpen(false);
     }
   }
@@ -46,29 +91,46 @@ export function LedgerPanel({ loading, busy, error, onCreateBalance, leadingActi
 
   return (
     <Stack spacing={1.5}>
-      <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}>
+      {!formOpen && <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}>
         {leadingAction || <Box />}
-        <Button aria-expanded={formOpen} color="secondary" disabled={busy} onClick={beginRecord}
+        <Button aria-expanded={false} color="secondary" disabled={busy} onClick={beginRecord}
           startIcon={<AddIcon />} variant="contained">Add Balance</Button>
-      </Stack>
+      </Stack>}
       {formOpen && <Box aria-label="Add balance" component="form" onSubmit={handleCreate}
         sx={{ width: '100%', maxWidth: 440, ml: 'auto' }}>
         <Stack spacing={1.5}>
-          <TextField autoFocus disabled={busy} fullWidth inputRef={balanceInput} label="Remaining balance (kWh)"
-            onChange={event => setKwh(event.target.value)} required
+          <input accept="image/*" aria-label="Take meter photo" capture="environment" onChange={handlePhoto}
+            ref={cameraInput} style={{ display: 'none' }} type="file" />
+          <input accept="image/*" aria-label="Choose meter photo" onChange={handlePhoto}
+            ref={photoInput} style={{ display: 'none' }} type="file" />
+          {scanning ? <Box aria-label="Reading photo" role="status" sx={{ display: 'grid', minHeight: 72, placeItems: 'center' }}>
+            <CircularProgress color="secondary" size={30} />
+          </Box> : <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
+            <Button disabled={busy} onClick={() => cameraInput.current?.click()}
+              startIcon={<CameraAltOutlinedIcon />} type="button" variant="outlined">Take Photo</Button>
+            <Button disabled={busy} onClick={() => photoInput.current?.click()}
+              startIcon={<CollectionsOutlinedIcon />} type="button" variant="outlined">Choose Photo</Button>
+          </Stack>}
+          {photoPreview && <Box alt="Selected meter photo" component="img" src={photoPreview}
+            sx={{ alignSelf: 'flex-start', borderRadius: 1, maxHeight: 160, maxWidth: '100%', objectFit: 'contain' }} />}
+          {scanNotice && <Alert severity="warning">{scanNotice}</Alert>}
+          <TextField autoFocus disabled={busy || scanning} fullWidth inputRef={balanceInput} label="Remaining balance (kWh)"
+            onChange={event => { setKwh(event.target.value); setScanNotice(''); }} required
             slotProps={{ htmlInput: { inputMode: 'decimal', min: '0', step: '0.001' } }}
             type="number" value={kwh} />
-          <TextField disabled={busy} fullWidth label="Observed at"
+          <TextField disabled={busy || scanning} fullWidth label="Observed at"
             onChange={event => setOccurredAt(event.target.value)} required
             slotProps={{ inputLabel: { shrink: true } }} type="datetime-local" value={occurredAt} />
-          <Stack direction="row" sx={{ justifyContent: 'flex-end', flexWrap: 'wrap', gap: 1 }}>
-            <Button disabled={busy} onClick={() => setFormOpen(false)} startIcon={<CloseIcon />} type="button" variant="outlined">Cancel</Button>
-            <Button color="secondary" disabled={busy || !kwh} startIcon={<BeenhereOutlinedIcon />} type="submit" variant="contained">
-              {busy ? 'Saving…' : 'Save balance'}
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1 }}>
+            <Button disabled={busy || scanning} onClick={() => { setFormOpen(false); setPhotoPreview(''); setScanNotice(''); }}
+              color="error" fullWidth startIcon={<DeleteOutlinedIcon />} type="button" variant="contained">Discard</Button>
+            <Button color="success" disabled={busy || scanning || !kwh} fullWidth startIcon={<SaveOutlinedIcon />} type="submit" variant="contained">
+              {busy ? 'Saving…' : 'Save'}
             </Button>
-          </Stack>
+          </Box>
         </Stack>
       </Box>}
+      {formOpen && leadingAction}
       {error && <Alert severity="error">{error}</Alert>}
     </Stack>
   );

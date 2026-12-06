@@ -5,7 +5,7 @@ management and manual kWh history. It restores cookie sessions through
 `/api/me`, supports email/code/resend/logout, and lets a signed-in user add,
 list, select, rename and delete nickname-only software meters.
 
-Task 129 puts Log in with email and Use without logging in on the landing page;
+Task 136 keeps Log In and Open (without email) on the landing page;
 `/login` renders the same entry layout. Task 092 adds `/guest`: one local meter with
 the same record/forecast panels, add/edit/delete, rename, reload/resume and clear.
 Guest history is stored under `monitor.guest.v1` as version 2 balance-only data;
@@ -13,7 +13,14 @@ valid version 1 data is migrated locally. No ledger API requests are made.
 Account import/login-and-save and three-day remembered login remain future slices.
 The same UI is bundled by Capacitor for local-only mobile use. Native startup
 opens GuestPage directly and skips the account API; login stays available on the
-website only. The website's cookie/API flow stays unchanged.
+website only. On web and mobile, Add Balance can choose a photo. A bounded JPEG
+goes through Monitor's backend to Gemini, which proposes kWh for confirmation.
+Monitor does not store the photo. Manual entry and the website's cookie/API flow
+remain available. Scanning needs Internet and a configured Gemini key/model;
+local guest history does not.
+While scanning, photo buttons give way to one centered spinner. The open form
+hides Add Balance, uses solid Save/Discard actions, and puts Show more below it.
+Guest History has a confirmed Delete All action for local records.
 Tasks 112/123 supersede top-up entry described in older ticket history below.
 Task 124 displays meter names as text until Edit is chosen and makes existing
 meter/history/sharing actions clearer at narrow widths.
@@ -28,9 +35,10 @@ The Roventics credit appears at the bottom of public entry pages only. Every
 route uses the same `lg` outer width. The landing page has no navigation header;
 sign-out and signed-out `/meters` or `/login` visits use `/` as the home URL.
 The landing hero uses a code-drawn meter and clock illustration with its three
-benefit points inside the hero. The entry panel sits on the right at wide widths
-and below the hero on phones. The email choice opens the email/code form in
-that panel; Back returns to the email/guest choices.
+benefit points inside the hero. The narrow, borderless entry panel sits on the
+right at wide widths and below the hero on phones. Log In reveals email entry
+in that panel; Next requests a code, then the same panel shows code entry.
+Back returns to email, then the Log In/Open choices. Resend remains available.
 
 Task 095 added a concise product introduction and three uses on home; current
 copy covers balance, run-out and dated reading history. HomePage uses
@@ -245,8 +253,9 @@ calculation text are not shown; backend calculations and record order remain.
    select a meter. Guest use starts with one local meter.
 3. Review the Estimate card's balance, remaining days and run-out.
 4. Select Add Balance in Estimate to show its inline form. The visible
-   observation time starts at now and can be changed. Save closes the form;
-   Cancel closes it without writing.
+   observation time starts at now and can be changed. Save stores the reading;
+   Discard closes the draft without writing. Photo choices give way to a
+   spinner while scanning. Show more moves below the open form.
    Select Show more to correct/delete readings or manage sharing. Use Edit on
    the meter's list row to rename it.
 5. Estimates update after a reading and when the planning cycle changes. A

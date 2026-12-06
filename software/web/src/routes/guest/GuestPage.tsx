@@ -100,8 +100,8 @@ export function GuestPage() {
                 onUpdate={(item, kwh, at) => change(() => recordGuestBalance(data, kwh, at, item.id))}
                 onDelete={item => change(() => ({ ...data,
                   balances: data.balances.filter(entry => entry.id !== item.id) }))} />
-              <Button size="small" color="error" startIcon={<DeleteOutlineIcon />} variant="outlined"
-                sx={{ alignSelf: 'flex-start' }} onClick={clear}>Clear local data</Button>
+              <Button size="small" color="error" startIcon={<DeleteOutlineIcon />} variant="contained"
+                sx={{ alignSelf: 'flex-start' }} onClick={clear}>Delete All</Button>
             </Stack>} />
         </Stack>} />
     </Stack>

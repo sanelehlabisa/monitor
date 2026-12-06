@@ -12,6 +12,7 @@ from app import __version__
 from app.endpoints.auth import router as auth_router
 from app.endpoints.ledger import router as ledger_router
 from app.endpoints.meters import router as meter_router
+from app.endpoints.photo import router as photo_router
 from app.endpoints.reminders import router as reminder_router
 from app.modules.email_delivery import SmtpEmailSender
 from app.modules.otp import get_otp_secret
@@ -71,6 +72,7 @@ def create_app() -> FastAPI:
     application.include_router(auth_router)
     application.include_router(meter_router)
     application.include_router(ledger_router)
+    application.include_router(photo_router)
     application.include_router(reminder_router)
 
     @application.get("/health", response_model=HealthResponse)

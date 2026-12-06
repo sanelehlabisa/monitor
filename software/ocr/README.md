@@ -1,12 +1,14 @@
-# OCR experiments (planned later)
+# OCR
 
-The [balance-first mobile plan](../next-iteration.md) puts OCR after the manual
-flow and mobile beta. Ticket 120 first evaluates a prebuilt PyTorch-based reader
-on consented meter images in isolated backend research. Ticket 121 may add an
-optional backend upload that proposes balance and photo time for user confirmation.
-Read image metadata when present; otherwise propose the current time. Guest users
-must explicitly choose to upload because their image then leaves local storage.
-No OCR package, model, upload endpoint or dataset is installed now.
+Task 133 replaces Task 132's inaccurate browser OCR with a small Gemini request
+from Monitor's backend. The shared Add Balance form works on the website and
+bundled mobile app. A selected photo is sent to Google for a suggested remaining
+kWh value; the user edits and confirms it and the observation time before saving.
+Monitor does not store the photo. Manual entry and local phone history work offline.
+
+Tickets 120–121 remain deferred in-house research/integration if user demand
+justifies it. No in-house OCR package, model or dataset is installed now.
+Tasks 131/132 remain in ticket history.
 
 Historical Tickets 12–15 covered labelled photos, recognition, balance parsing
 and unclear-result handling. Preserve the earlier embedded approach below as

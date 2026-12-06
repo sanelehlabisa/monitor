@@ -3,6 +3,14 @@
 FastAPI REST service with a reusable application factory, direct environment
 reads and a process-only health endpoint. Core settings use the `MONITOR_` prefix;
 SMTP settings use the installation's existing names in [the single template](../.env.example).
+Optional `POST /api/photo-balance` accepts a bounded JPEG draft from guests and
+account users, calls Gemini with a backend-only key, and returns a validated kWh
+suggestion or null. It never writes a reading or photo. Set `GEMINI_API_KEY` and
+`GEMINI_MODEL` in `software/.env` to enable it; manual entry works without them.
+The process-wide 100-request UTC-day pilot cap resets on backend restart, so also
+set a [provider quota](https://ai.google.dev/gemini-api/docs/rate-limits) before public use.
+Google's [data-use terms](https://ai.google.dev/gemini-api/docs/pricing/) depend on the
+selected API tier; review them before scanning real meter photos.
 Tasks 112/123 use balance readings only; older top-up details below are historical.
 
 ## Runtime settings

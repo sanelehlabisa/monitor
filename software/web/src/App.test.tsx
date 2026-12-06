@@ -136,8 +136,9 @@ describe('Monitor authentication UI', () => {
     expect(markup).toContain('Segoe UI');
     expect(markup).toContain('system-ui');
     expect(markup).not.toContain('Roventics Monitor');
-    expect(markup).toContain('Log in with email');
-    expect(markup).toContain('Use without logging in');
+    expect(markup).toContain('Log In');
+    expect(markup).toContain('or without email');
+    expect(markup).toContain('Open Monitor without email');
     expect(markup).toContain('Illustration of a prepaid meter and remaining electricity');
     expect(markup).toContain('MuiContainer-maxWidthLg');
     expect(markup).not.toContain('Loading your session');
@@ -148,8 +149,8 @@ describe('Monitor authentication UI', () => {
     try {
       const markup = renderToStaticMarkup(<App />);
       expect(markup).toContain('When will your electricity run out?');
-      expect(markup).toContain('Log in with email');
-      expect(markup).toContain('Use without logging in');
+      expect(markup).toContain('Log In');
+      expect(markup).toContain('Open Monitor without email');
     } finally {
       vi.unstubAllGlobals();
     }
@@ -163,7 +164,7 @@ describe('Monitor authentication UI', () => {
         email=""
         error=""
         notice=""
-        onChangeEmail={noAction}
+        onBack={noAction}
         onCodeChange={noAction}
         onEmailChange={noAction}
         onResend={noAction}
@@ -178,7 +179,7 @@ describe('Monitor authentication UI', () => {
         email="user@example.test"
         error=""
         notice="Code sent"
-        onChangeEmail={noAction}
+        onBack={noAction}
         onCodeChange={noAction}
         onEmailChange={noAction}
         onResend={noAction}
@@ -187,15 +188,17 @@ describe('Monitor authentication UI', () => {
       />,
     );
 
-    expect(emailMarkup).toContain('Welcome to Monitor');
-    expect(emailMarkup).toContain('Send sign-in code');
-    expect(emailMarkup).not.toContain('Use without logging in');
+    expect(emailMarkup).toContain('Log In');
+    expect(emailMarkup).toContain('Next');
+    expect(emailMarkup).not.toContain('Open Monitor without email');
     expect(emailMarkup).not.toContain('MuiCard-root');
     expect(codeMarkup).not.toContain('MuiCard-root');
     expect(codeMarkup).toContain('Check your email');
     expect(codeMarkup).toContain('user@example.test');
     expect(codeMarkup).toContain('Resend code');
-    expect(codeMarkup).not.toContain('Use without logging in');
+    expect(codeMarkup).toContain('Back');
+    expect(codeMarkup).not.toContain('Change email');
+    expect(codeMarkup).not.toContain('Open Monitor without email');
   });
 
   it('renders an honest signed-in meter empty state and compact Add action', () => {

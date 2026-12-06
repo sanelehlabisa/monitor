@@ -32,10 +32,9 @@ only monthly planning is automated. Production activation remains explicit.
 
 On 5 December 2026 the owner chose a balance-first Android/iOS direction after
 about two weeks of web promotion without observed uptake. [Tickets 112–121](../software/next-iteration.md)
-plan balance-only readings, straight-line forecasts with both
-30 kWh reserve and monthly-1st purchase options, a web flow, a local-only
-Capacitor app, weekly local run-out reminders, a 30 kWh warning, a small beta,
-then backend OCR research/integration. Tasks 112/123 implement balance-only
+plan balance-only readings, straight-line forecasts, a web flow, a local-history
+Capacitor app, photo scanning, weekly reminders and a small beta. Reserve and
+monthly-1st purchase options and in-house OCR remain deferred. Tasks 112/123 implement balance-only
 entry in source: rising intervals are skipped for rate learning; no top-up
 input or comparison threshold. The 30 kWh low-balance reserve is hardcoded;
 OCR proposes a balance/time for user confirmation. No live database change or
@@ -54,13 +53,26 @@ than the detail page. Admins see all meters by default, without My/All tabs.
 Account emails are
 absent from navigation; actions use consistent colours/icons. Roventics
 credit appears only on public entry pages. Purchase-option UI Tasks 113/114
-are deferred; Task 116 reuses the deployed screen through a WebView.
+are deferred; Task 116's online WebView was superseded by Task 130.
 Task 116 created the Android/iOS Capacitor project under `software/mobile`;
 Task 117 bundled `software/web`. Task 130 makes native startup open GuestPage
-directly, removes mobile login/browser access and Android Internet permission,
-and keeps readings only in app storage. No `server.url`, second UI, token flow,
-mobile backend or DB dependency. The deployed website/accounts remain intact.
-The APK is a debug test build; iOS signing needs Mac/Xcode and device checks are pending.
+directly, removes mobile login/browser access, and keeps readings only in app
+storage. No `server.url`, second UI, token flow or mobile DB dependency. The
+deployed website/accounts remain intact. Tasks 131/132 tried native and browser
+OCR. Task 133 replaces those recognition paths with one backend Gemini image
+request, shared by the website and Capacitor UI. Photos are sent to Google only
+when chosen for scanning; they are not saved by Monitor. The suggested kWh/time
+remains editable and requires confirmation. Manual entry and local history work
+offline. Android Internet permission is back for photo requests; mobile uses
+Capacitor's native HTTP method and a public build-time URL from the one `.env`.
+Gemini key/model are backend-only. A process-wide 100/day guard is reset by a
+backend restart; provider quota is still needed. The owner confirmed the
+earlier local-only APK works; physical Gemini photo accuracy and iOS build are
+unverified. No service restart or deployment was part of Task 133.
+Task 134 keeps the shared balance form compact: photo choices yield to a
+spinner while scanning; solid Save/Discard controls sit below the inputs;
+Show more moves below an open form. Guest history calls its confirmed clear
+action Delete All. The mobile UI still uses the shared web source.
 
 68.1–68.3 implemented: `routes/guest/{GuestPage,localMeter,forecast}`,
 versioned `monitor.guest.v1` browser data and integer-unit forecast parity. Guest
@@ -69,7 +81,9 @@ corrupt data and detected tab conflicts are preserved until explicit recovery.
 Account sessions never enter the guest store. Browser saving is not permanent.
 Entry: home uses a code-drawn meter visual and a right-side entry panel on wide
 screens, centered below the hero on phones. The three benefit points sit inside
-the hero. The email choice opens the email/code form; Back restores both choices.
+the hero. Task 136 narrows the borderless panel: Log In reveals email entry;
+Next requests a code in the same panel. Back returns to email, then the two
+choices. Open enters the guest workspace without email.
 `/login` shows the
 same entry layout, then uses `/` as the signed-out home URL. The landing page
 has no navigation header; guest and account pages retain theirs. All routes
@@ -86,6 +100,10 @@ later in Tickets 120–121; forecast research 66, hardware, tariffs and payments
 remain separate.
 
 ## Operations
+
+On 6 December 2026 the dev web frontend's old `frontend-node-modules` volume
+hid new packages; `npm ci` inside that container and a frontend-only restart
+restored Vite. The normal Compose frontend serves the web app, not Capacitor.
 
 The Monitor app uses one ignored `software/.env`, one safe example and exactly
 dev/prod Compose files. Research has its own independent .env, described below.

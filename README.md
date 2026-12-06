@@ -4,7 +4,7 @@ Record dated kWh balances to estimate current balance, days remaining and run-ou
 Monthly calculations remain in the backend for reminders; the web screen focuses
 on the two estimates.
 
-Home offers email login or Use without logging in directly, with a meter visual
+Home offers Log In or Open without email directly, with a meter visual
 and one local guest meter that keeps balance history and forecasts.
 Signed-in users keep using the backend.
 Local saving cannot guarantee recovery after browser data is cleared. This change
@@ -22,16 +22,19 @@ React, Material UI, FastAPI, PostgreSQL and direct SQL.
 | Order | Tickets | Result |
 | --- | --- | --- |
 | 1 | 112, 123–129 | Balance-only forecast, simple web flow and direct landing entry; purchase-option UI is deferred |
-| 2 | 115–117, 130 | `software/web` and a local-only mobile app |
-| 3 | 118 | Weekly phone reminders and 30 kWh warning |
-| 4 | 119 | Small mobile beta and feedback review |
-| 5 | 120–121 | Optional backend OCR after a small accuracy trial |
+| 2 | 115–117, 130 | `software/web` and a mobile app with local readings |
+| 3 | 131, 132, 133 | Shared web/mobile Gemini photo scan proposes a balance for review |
+| 4 | 118 | Weekly phone reminders and 30 kWh warning |
+| 5 | 119 | Small mobile beta and feedback review |
+| Later | 120–121 | Optional backend OCR research, if still useful |
 
 [Agreed product rules and ticket scope](software/next-iteration.md). The revised
 balance-only Tasks 112 and 123 and web UI Tasks 124–129 were implemented in
 source. Task 115 moved the web source to `software/web`; Task 130 makes the
-bundled mobile app local-only. The website and its existing accounts stay as
-they are. Phone reminders and OCR remain planned.
+bundled mobile app local-only for records. Task 133 replaces local photo OCR
+with optional Gemini scanning through the backend. Account login and storage
+stay as they are. Phone
+reminders remain planned.
 
 ## Earlier open tickets
 

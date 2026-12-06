@@ -29,11 +29,14 @@ Task 128 supersedes Task 122's calculation Show more and Tasks 126/127's Advance
 | 115 | Web folder | Implemented in source: moved the existing web app to `software/web` and updated Compose/build/docs paths. Deployed behavior is unchanged. |
 | 116 | Mobile debug wrapper | Implemented in source: Capacitor loads the deployed HTTPS web app for full guest/account parity, with no copied UI. Android debug APK uses Docker; iOS project needs a Mac/Xcode build. Online testing only. |
 | 117 | Bundled mobile guest | Implemented, then superseded by 130: bundled web UI with account login through the phone browser. |
-| 130 | Local-only mobile | Implemented in source: open the local meter directly, remove login/browser access and Android Internet permission; keep the existing website and users intact. |
+| 130 | Local-history mobile | Implemented in source: open the local meter directly, remove mobile login/browser access; Task 133 later restored Internet access for photo scanning. |
 | 118 | Phone reminders | Ask permission after a forecast exists. Schedule a weekly local reminder showing estimated run-out and a separate warning when projected balance reaches 30 kWh. Reschedule on changed readings; no server push or new DB column. |
 | 119 | Mobile beta | Share a small test build, observe first balance entry and repeat use with consented feedback, and compare friction with the web experience. Do not infer the web format caused the earlier lack of users. |
-| 120 | OCR trial | In isolated backend research, try a prebuilt PyTorch-based OCR reader on consented meter photos. Check digit/unit accuracy, unreadable cases, image metadata dates, CPU cost and privacy before app integration. |
-| 121 | OCR entry | If the trial is useful, add an optional backend upload that returns a proposed kWh reading and photo time. The user edits/confirms both before saving; missing metadata defaults to now. Do not retain raw photos by default. |
+| 120 | OCR trial | Deferred in-house OCR research, only if usage justifies replacing Gemini. |
+| 121 | OCR entry | Deferred in-house OCR integration; Task 133 covers the current provider scan. |
+| 131 | Mobile photo OCR | Use native on-device recognition to propose kWh and observation time in Add Balance; confirm before saving. |
+| 132 | Shared photo OCR | Replace the native-only path with browser OCR in the web source, then bundle the same code for mobile. |
+| 133 | Gemini photo balance | Replace inaccurate browser OCR with an optional backend Gemini suggestion shared by web/mobile; confirm before saving. |
 | 124 | Interface clarity | Implemented in source: display-first meter name, clearer existing actions and narrow-row wrapping. Browser visual review remains. |
 | 125 | Balance form | Implemented in source: compact Record balance button and inline form with visible, prefilled observation time; broader polish stays in Task 124. |
 | 126 | Meter planning layout | Implemented, then superseded by 128: Advanced toggle and secondary figures removed from the current UI. |
@@ -41,6 +44,6 @@ Task 128 supersedes Task 122's calculation Show more and Tasks 126/127's Advance
 | 128 | Simple meter workspace | Implemented in source: two-figure Estimate card with Add balance, collapsed History/Sharing, labelled list actions and public-only credit. |
 | 129 | Landing entry layout | Implemented in source: equal outer widths, code-drawn meter visual, compact benefits in the hero, and email/guest choices with an email form in the same panel. |
 
-Task 130 simplifies the bundled Material UI app to one local meter; there is no external `server.url`, login or mobile backend request. The deployed website and its cookie login remain separate. The APK is a debug test build; device checks and release signing remain before distribution. Phone reminders remain Ticket 118. A [prebuilt PyTorch-based OCR option](https://github.com/JaidedAI/EasyOCR) can be evaluated in Ticket 120; no OCR dependency is added now. Backend image upload would require a later explicit choice because the local-only app currently sends no data to a server.
+Task 130 keeps the bundled Material UI app's single local meter, with no external `server.url` or login. Task 133 replaces Task 132's browser OCR: the shared photo picker sends a selected image through Monitor's backend to Gemini and fills a draft, never an automatic save. Manual readings and local history still work offline. The deployed website and cookie login remain separate. The APK is a debug build; phone accuracy, provider quota and release signing remain to check. Phone reminders remain Ticket 118.
 
 Existing open guest account-save, remembered-login and deployment tickets retain their IDs. Reconcile them when preparing Tickets 117 and 119; do not duplicate or silently mark them complete. Hardware, payment execution and unrelated research remain outside this iteration.

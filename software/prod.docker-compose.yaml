@@ -29,6 +29,8 @@ services:
       MONITOR_DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@database:5432/${POSTGRES_DB}
       MONITOR_CORS_ORIGIN: ${APP_BASE_URL:?Set an HTTPS APP_BASE_URL in software/.env}
       MONITOR_OTP_HMAC_SECRET: ${MONITOR_OTP_HMAC_SECRET:?Set a unique production OTP secret}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
       # Production reminder activation requires separate approval, never the dev cutoff.
       MONITOR_MONTHLY_REMINDERS_ACTIVATED_AT: ""
       SMTP_HOST: ${SMTP_HOST:?Set SMTP_HOST in the production .env}

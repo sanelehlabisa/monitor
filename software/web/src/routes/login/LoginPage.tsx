@@ -1,8 +1,5 @@
 import { Alert, Box, Button, Divider, Stack, TextField, Typography } from '@mui/material';
-import AlternateEmailIcon from '@mui/icons-material/AlternateEmail';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
-import BorderColorOutlinedIcon from '@mui/icons-material/BorderColorOutlined';
 import CachedIcon from '@mui/icons-material/Cached';
 import type { FormEvent } from 'react';
 
@@ -19,26 +16,26 @@ type LoginPageProps = {
   onCodeChange: (value: string) => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   onResend: () => void;
-  onChangeEmail: () => void;
   onEmailLogin?: () => void;
   onGuest?: () => void;
   onBack?: () => void;
 };
 
 export function LoginPage({ step, email, code, busy, notice, error, onEmailChange,
-  onCodeChange, onSubmit, onResend, onChangeEmail, onEmailLogin, onGuest, onBack }: LoginPageProps) {
+  onCodeChange, onSubmit, onResend, onEmailLogin, onGuest, onBack }: LoginPageProps) {
   if (step === 'choose') {
     return (
-      <Stack component="section" spacing={2.5}>
+      <Stack component="section" spacing={2}>
         <Typography variant="h4" component="h2">Get started</Typography>
         {error && <Alert severity="error">{error}</Alert>}
-        <Button fullWidth variant="contained" onClick={onEmailLogin} disabled={busy}
-          startIcon={<AlternateEmailIcon />}>
-          Log in with email
+        <Button variant="contained" onClick={onEmailLogin} disabled={busy}
+          sx={{ alignSelf: 'center', width: '100%', maxWidth: 240 }}>
+          Log In
         </Button>
-        <Divider><Typography variant="body2" color="text.secondary">or</Typography></Divider>
-        <Button fullWidth variant="outlined" onClick={onGuest} disabled={busy}>
-          Use without logging in
+        <Divider><Typography variant="body2" color="text.secondary">or without email</Typography></Divider>
+        <Button aria-label="Open Monitor without email" color="secondary" variant="contained"
+          onClick={onGuest} disabled={busy} sx={{ alignSelf: 'center', width: '100%', maxWidth: 240 }}>
+          Open
         </Button>
       </Stack>
     );
@@ -55,7 +52,7 @@ export function LoginPage({ step, email, code, busy, notice, error, onEmailChang
               startIcon={<ArrowBackIcon />} sx={{ alignSelf: 'flex-start' }}>Back</Button>}
             <Box>
               <Typography variant="h4" component="h2" gutterBottom>
-                {requestingCode ? 'Welcome to Monitor' : 'Check your email'}
+                {requestingCode ? 'Log In' : 'Check your email'}
               </Typography>
               {!requestingCode && <Typography color="text.secondary">
                 Enter the six-digit code sent to {email}.
@@ -72,14 +69,10 @@ export function LoginPage({ step, email, code, busy, notice, error, onEmailChang
               required slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 6 } }} value={code} />
           )}
           <Button disabled={busy || (requestingCode ? !email.trim() : code.length !== 6)}
-            fullWidth size="large" startIcon={requestingCode ? <AlternateEmailIcon /> : <ArrowForwardIcon />}
-            type="submit" variant="contained">
-            {busy ? 'Please wait...' : requestingCode ? 'Send sign-in code' : 'Log in'}
+            sx={{ alignSelf: 'flex-end', minWidth: 120 }} type="submit" variant="contained">
+            {busy ? 'Please wait...' : requestingCode ? 'Next' : 'Log In'}
           </Button>
-          {!requestingCode && <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
-            <Button disabled={busy} onClick={onChangeEmail} size="small" startIcon={<BorderColorOutlinedIcon />}>
-              Change email
-            </Button>
+          {!requestingCode && <Stack direction="row" sx={{ justifyContent: 'flex-end' }}>
             <Button disabled={busy} onClick={onResend} size="small" startIcon={<CachedIcon />}>
               Resend code
             </Button>

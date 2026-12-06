@@ -295,7 +295,7 @@ export default function App() {
     }
   }
 
-  function handleChangeEmail() {
+  function returnToEmail() {
     setStep('email');
     setCode('');
     setNotice('');
@@ -707,8 +707,7 @@ export default function App() {
                 email={email}
                 error={error}
                 notice={notice}
-                onChangeEmail={handleChangeEmail}
-                onBack={resetEntryStep}
+                onBack={() => { if (step === 'code') returnToEmail(); else resetEntryStep(); }}
                 onEmailLogin={() => { setStep('email'); setError(''); }}
                 onGuest={() => navigateEntry('/guest')}
                 onCodeChange={setCode}

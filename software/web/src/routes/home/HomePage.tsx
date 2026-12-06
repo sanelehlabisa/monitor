@@ -64,8 +64,8 @@ export function HomePage({ entry }: { entry: ReactNode }) {
             ))}
           </Box>
         </Box>
-        <Box sx={{ width: '100%', maxWidth: 430, mx: 'auto', p: { xs: 2.5, sm: 3 },
-          bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderRadius: 3 }}>
+        <Box sx={{ width: '100%', maxWidth: 360, mx: 'auto', p: { xs: 1, sm: 2 },
+          bgcolor: 'background.paper' }}>
           {entry}
         </Box>
       </Box>

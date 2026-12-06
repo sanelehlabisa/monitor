@@ -19,6 +19,7 @@ venv/
 # JavaScript
 node_modules/
 dist/
+software/web/public/ocr/
 coverage/
 npm-debug.log*
 yarn-error.log*

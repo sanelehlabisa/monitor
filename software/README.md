@@ -1,8 +1,9 @@
 # Monitor software
 
-Active path: manual balance kWh entry -> FastAPI -> PostgreSQL ->
-deterministic forecast -> Material UI dashboard. Hardware and OCR are not active
-dependencies.
+Active web path: balance kWh entry -> FastAPI -> PostgreSQL ->
+deterministic forecast -> Material UI dashboard. The shared web UI now offers
+optional Gemini photo suggestions for web and mobile. The web container runs Vite, not a
+Capacitor service.
 
 The owner reports a deployed web app and has promoted it for about two weeks.
 The exact live revision has not been rechecked. Guest use exists in source;
@@ -21,8 +22,8 @@ instructions to restore top-up entry.
 - [Database](database/README.md): PostgreSQL, Psycopg, fresh SQL bootstrap and
   separately approved additive upgrades.
 - [Web](web/README.md): browser entry, estimates and history.
-- [Mobile](mobile/README.md): bundled Android/iOS local-only meter app.
-- [OCR](ocr/README.md): planned backend photo-reading research after the manual flow.
+- [Mobile](mobile/README.md): bundled Android/iOS app with local readings.
+- [OCR](ocr/README.md): current photo suggestion and deferred in-house research.
 - [Next iteration](next-iteration.md): balance-first web/mobile tickets, reminders and optional OCR.
 
 ## One environment, two Compose files
@@ -88,6 +89,17 @@ The frontend is at `http://localhost:5173`, the API health endpoint at
 `http://localhost:8025`, and PostgreSQL is available on localhost port 5432.
 Host bindings remain loopback-only. Mailpit's SMTP port 1025 is available only
 inside the Compose network.
+
+The dev frontend keeps `/app/node_modules` in a Docker volume. After changing
+`web/package-lock.json`, refresh that volume and Vite's module cache with:
+
+```sh
+docker compose -f dev.docker-compose.yaml exec frontend npm ci
+docker compose -f dev.docker-compose.yaml restart frontend
+```
+
+This affects only the development web frontend; it does not start Capacitor or
+change the database.
 
 Stop the stack without deleting data:
 
