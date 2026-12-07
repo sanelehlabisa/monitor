@@ -1,4 +1,4 @@
-"""Send eligible CSV contacts using research .env, at most five per channel/day."""
+"""Send eligible CSV contacts using research .env, at most seven per channel/day."""
 
 import argparse
 import base64
@@ -598,10 +598,25 @@ def print_counters(result: dict[str, int], mode: str) -> None:
         print(f"{label}: {result[label]}")
 
 
+def parse_bias(values: list[list[str]] | None) -> tuple[str, ...]:
+    if not values:
+        return ()
+    terms = [term.strip().casefold() for group in values for value in group
+             for term in value.split(",") if term.strip()]
+    if not terms:
+        raise ValueError("--bias needs nonempty details terms.")
+    return tuple(dict.fromkeys(terms))
+
+
+def matches_bias(row: Row, bias: tuple[str, ...]) -> bool:
+    details = row["details"].casefold()
+    return all(term in details for term in bias)
+
+
 def run_messages(path: Path, *, port: int = 1026, sender: str = "research@example.invalid",
               clock: Callable[[], datetime] | None = None, channels: tuple[str, ...] = CHANNELS,
               sms_port: int | None = None, smtp: dict[str, str] | None = None,
-              sms_gateway: dict[str, str] | None = None) -> dict[str, int]:
+              sms_gateway: dict[str, str] | None = None, bias: tuple[str, ...] = ()) -> dict[str, int]:
     if (not channels or any(channel not in CHANNELS for channel in channels)
             or ("email" in channels and (not normalize_email(sender) or not 1 <= port <= 65535))):
         raise ValueError("Invalid local delivery configuration.")
@@ -631,13 +646,13 @@ def run_messages(path: Path, *, port: int = 1026, sender: str = "research@exampl
         for channel in channels:
             if channel not in CHANNELS:
                 raise ValueError("Unknown channel.")
-            ordered = due_candidates(store.rows, channel, clock())
+            ordered = due_candidates(store.rows, channel, clock(), bias=bias)
             for row in ordered:
                 now = clock()
                 if day_usage(store.rows, channel, now) >= DAILY_CAP:
                     break
                 fallback_email = channel == "email" and not row["email_scheduled_at"]
-                if not due(row, channel, store.rows, now, allow_unscheduled=fallback_email):
+                if not matches_bias(row, bias) or not due(row, channel, store.rows, now, allow_unscheduled=fallback_email):
                     continue
                 store.check_unchanged()
                 if fallback_email:
@@ -785,13 +800,13 @@ def check_setup() -> int:
     return 0
 
 
-def due_candidates(rows: list[Row], channel: str, now: datetime) -> list[Row]:
+def due_candidates(rows: list[Row], channel: str, now: datetime, *, bias: tuple[str, ...] = ()) -> list[Row]:
     remaining = max(0, DAILY_CAP - day_usage(rows, channel, now))
     if not remaining:
         return []
-    eligible = [row for row in rows if due(row, channel, rows, now)]
+    eligible = [row for row in rows if matches_bias(row, bias) and due(row, channel, rows, now)]
     if channel == "email" and not eligible:
-        eligible = [row for row in rows if not row["email_scheduled_at"]
+        eligible = [row for row in rows if matches_bias(row, bias) and not row["email_scheduled_at"]
                     and due(row, channel, rows, now, allow_unscheduled=True)]
     random.shuffle(eligible)
     selected: list[Row] = []
@@ -817,6 +832,8 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--mock-sms-api", action="store_true", help="run a capture-only SMS HTTP service")
     parser.add_argument("--csv", help="override .env CONTACTS_CSV; blank-date fallback may schedule eligible emails")
     parser.add_argument("--channel", choices=("all", *CHANNELS), default="all")
+    parser.add_argument("--bias", nargs="+", action="append", metavar="TERM",
+                        help="match every comma- or space-separated term in contact details, ignoring case")
     parser.add_argument("--mailpit-port", type=int, default=1026)
     parser.add_argument("--mock-sms-port", type=int, help="explicit loopback SMS API port; otherwise offline mock")
     parser.add_argument("--mock-sms-bind", choices=("127.0.0.1", "0.0.0.0"), default="127.0.0.1",
@@ -825,6 +842,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--now", help="aware simulation timestamp for local tests/read-only checks")
     args = parser.parse_args(argv)
     try:
+        bias = parse_bias(args.bias)
+        if bias and (args.report or args.check_setup or args.mock_sms_api):
+            raise ValueError("--bias applies to sending or --preview; use --preview to see selected counts.")
         if args.mock_sms_api:
             if args.now:
                 raise ValueError("Server mode uses the real clock.")
@@ -843,7 +863,8 @@ def main(argv: list[str] | None = None) -> int:
                 raise ValueError("The explicit --local-test walkthrough requires --csv.")
             path = workspace_path(args.csv)
             run_local(path, port=args.mailpit_port, sender=args.sender,
-                      clock=(lambda: fixed) if fixed else None, channels=channels, sms_port=args.mock_sms_port)
+                      clock=(lambda: fixed) if fixed else None, channels=channels, sms_port=args.mock_sms_port,
+                      bias=bias)
             return 0
         if args.mock_sms_port is not None:
             raise ValueError("Normal sending reads SMS_GATEWAY_URL from research .env.")
@@ -855,7 +876,7 @@ def main(argv: list[str] | None = None) -> int:
             print_counters(counters(store.rows, now), "READ-ONLY REPORT" if args.report else "READ-ONLY PREVIEW")
             if args.preview:
                 for channel in channels:
-                    print(f"Due {channel} contacts: {len(due_candidates(store.rows, channel, now))}")
+                    print(f"Due {channel} contacts: {len(due_candidates(store.rows, channel, now, bias=bias))}")
             return 0
         mode = sms_mode(values) if "sms" in channels else "offline"
         if args.channel == "all" and path.samefile(workspace_path("data/contacts.csv")):
@@ -865,7 +886,7 @@ def main(argv: list[str] | None = None) -> int:
         run_messages(path, sender=values.get("RESEARCH_EMAIL_FROM", "research@example.invalid"), smtp=values, channels=channels,
                      sms_port=sms_mock_port(values) if mode == "mock" and "sms" in channels else None,
                      sms_gateway=values if mode == "smsgate" and "sms" in channels else None,
-                     clock=(lambda: fixed) if fixed else None)
+                     clock=(lambda: fixed) if fixed else None, bias=bias)
         return 0
     except (OSError, ValueError) as error:
         print(f"Outreach stopped: {error}")
