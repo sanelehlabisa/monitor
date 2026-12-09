@@ -147,7 +147,7 @@ requires fictional data and refuses canonical history. Owner switches the same
 command to real email by changing research .env SMTP/account values and
 CONTACTS_CSV=data/contacts.csv. Never read app .env or inherit SMTP credentials.
 
-Hard cap five attempted contacts/channel/local day across reruns, including
+Current cap seven attempted contacts/channel/local day across reruns, including
 failures/reservations. No weekday/hour gate. Saved UTC timestamps use their
 Africa/Johannesburg date for eligibility. Task 110 randomly selects due contacts;
 when no emails are due, it selects eligible blank-date emails up to the remaining
@@ -164,6 +164,12 @@ Task 109 is approved/implemented: owner-installed SMSGate Local
 Server, private Wi-Fi IPv4 URL and Basic username/password in existing .env. No
 API key/Device ID. Base URLs use /messages (installed schema HTTP 202); explicit
 legacy /message stays literal. --channel sms needs no SMTP and sends no email;
+Task 139 adds optional `--bias` AND matching of case-insensitive terms in each
+contact's `details` before random due/fallback selection. Omit it for the original
+pool; `--preview` uses the same filter. No contact CSV or delivery history changed.
+Task 140 (untested live): rows with `call=` in `details`, and their group peers,
+are never messaged; real runs alternate email/SMS with 60-240 s pauses; temporary failures
+leave contacts unsent, only refused recipients become `failed`. Owner tests it on the next run.
 normal all mode can use both live channels. Mock and real histories stay isolated.
 Stable gateway IDs and unknown/conflict holds prevent automatic resubmission.
 Accepted/queued receipts are not handset delivery proof. The agent has not sent

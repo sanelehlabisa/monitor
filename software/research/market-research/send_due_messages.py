@@ -1,8 +1,9 @@
-"""Send eligible CSV contacts using research .env, at most seven per channel/day."""
+"""Send eligible CSV contacts using research .env, at most seven per channel/day, paced and call-aware."""
 
 import argparse
 import base64
 from collections import Counter, deque
+from itertools import zip_longest
 from datetime import date, datetime, timedelta, timezone
 from email.message import EmailMessage
 from email.policy import SMTP as SMTP_POLICY
@@ -18,6 +19,7 @@ import random
 import smtplib
 import re
 import ssl
+import time
 import uuid
 from typing import Any, Callable
 from urllib.parse import urlsplit
@@ -32,7 +34,9 @@ UTC = timezone.utc
 LOCAL = timezone(timedelta(hours=2), "Africa/Johannesburg")
 CHANNELS = ("email", "sms")
 STATUSES = {"new", "scheduled", "sending", "sent", "failed", "skipped"}
-DAILY_CAP, MAX_ATTEMPTS = 7, 3
+DAILY_CAP = 7
+PAUSE_SECONDS = (60, 240)  # random wait between real messages
+CALL_NOTE = re.compile(r"\bcall\s*=", re.IGNORECASE)  # owner marks phoned contacts in details
 Row = dict[str, str]
 
 
@@ -209,6 +213,8 @@ def held_reason(row: Row, channel: str, rows: list[Row]) -> str:
         if domain == "ac.za" or domain.endswith(".ac.za"):
             return "academic_email"
     peers = group_rows(row, rows)
+    if any(CALL_NOTE.search(peer["details"]) for peer in peers):
+        return "already_called"
     if any(peer["contacted"].lower() == "true" or peer["response_status"].strip()
            or peer["status"].lower() in {"sent", "suppressed", "skipped", "do_not_contact", "opted_out"}
            or any(peer[f"{other}_status"] in {"sent", "sending"} for other in CHANNELS) for peer in peers):
@@ -232,6 +238,9 @@ def held_reason(row: Row, channel: str, rows: list[Row]) -> str:
 
 
 class DeliveryError(Exception):
+    """kind: temporary (retry later), permanent (bad address/number), setup (account/provider
+    problem: stop the channel, keep the contact), uncertain (maybe sent; manual review)."""
+
     def __init__(self, message: str, kind: str = "permanent") -> None:
         super().__init__(message)
         self.kind = kind
@@ -288,7 +297,8 @@ def send_sms_smsgate(phone: str, message: str, values: dict[str, str]) -> str:
         client.request("POST", path, payload.encode("utf-8"), headers)
         response = client.getresponse()
         if response.status in {400, 401, 403, 404, 405, 415, 422, 429, 503}:
-            raise DeliveryError(f"SMSGate rejected request ({response.status})", "temporary" if response.status in {429, 503} else "permanent")
+            raise DeliveryError(f"SMSGate rejected request ({response.status})",
+                                "temporary" if response.status in {429, 503} else "permanent" if response.status in {400, 422} else "setup")
         if response.status != 202:
             raise DeliveryError(f"SMSGate acceptance unconfirmed ({response.status}); review the phone queue.", "uncertain")
         content = response.read(16385)
@@ -310,7 +320,7 @@ def send_sms_smsgate(phone: str, message: str, values: dict[str, str]) -> str:
             raise ValueError
         return identity  # Queued/accepted by Android, not proof of handset delivery.
     except ssl.SSLError:
-        raise DeliveryError("SMSGate TLS verification/connection failed.", "uncertain" if submitted else "permanent") from None
+        raise DeliveryError("SMSGate TLS verification/connection failed.", "uncertain" if submitted else "setup") from None
     except (ValueError, TypeError, UnicodeError):
         raise DeliveryError("SMSGate receipt is unconfirmed; review the phone queue.", "uncertain") from None
     except (OSError, http.client.HTTPException):
@@ -480,6 +490,11 @@ def serve_mock_sms(port: int = 8086, bind: str = "127.0.0.1") -> None:
         server.serve_forever()
 
 
+def reject_kind(code: int, stage: str) -> str:
+    """Only a refused recipient is the contact's fault; other refusals concern our account/message."""
+    return "temporary" if 400 <= code < 500 else "permanent" if stage == "rcpt" else "setup"
+
+
 def send_email_local(recipient: str, sender: str, identity: str, port: int,
                      *, template: tuple[str, str] | None = None) -> str:
     return send_email(recipient, sender, identity,
@@ -511,26 +526,26 @@ def send_email(recipient: str, sender: str, identity: str, values: dict[str, str
         if not local:
             if values["SMTP_SECURE"] == "false":
                 if not client.has_extn("starttls"):
-                    raise DeliveryError("SMTP requires STARTTLS; credentials were not submitted.", "permanent")
+                    raise DeliveryError("SMTP requires STARTTLS; credentials were not submitted.", "setup")
                 client.starttls(context=ssl.create_default_context())
                 client.ehlo()
             client.login(values["SMTP_USER"], values["SMTP_PASSWORD"])
-        for command, value in ((client.mail, sender), (client.rcpt, recipient)):
+        for stage, command, value in (("mail", client.mail, sender), ("rcpt", client.rcpt, recipient)):
             code, _ = command(value)
             if not 200 <= code < 300:
-                raise DeliveryError(f"SMTP envelope rejected ({code})", "temporary" if 400 <= code < 500 else "permanent")
+                raise DeliveryError(f"SMTP envelope rejected ({code})", reject_kind(code, stage))
         stage = "data"
         code, _ = client.data(message.as_bytes(policy=SMTP_POLICY))
         if code != 250:
-            raise DeliveryError(f"SMTP DATA rejected ({code})", "temporary" if 400 <= code < 500 else "permanent")
+            raise DeliveryError(f"SMTP DATA rejected ({code})", reject_kind(code, stage))
         return receipt
     except smtplib.SMTPResponseException as error:
         code = error.smtp_code
-        raise DeliveryError(f"SMTP rejected ({code})", "temporary" if 400 <= code < 500 else "permanent") from None
+        raise DeliveryError(f"SMTP rejected ({code})", reject_kind(code, stage)) from None
     except ssl.SSLError:
-        raise DeliveryError("SMTP TLS connection failed; no downgrade permitted.", "uncertain" if stage == "data" else "permanent") from None
+        raise DeliveryError("SMTP TLS connection failed; no downgrade permitted.", "uncertain" if stage == "data" else "setup") from None
     except UnicodeError:
-        raise DeliveryError("SMTP text/credential encoding failed.", "uncertain" if stage == "data" else "permanent") from None
+        raise DeliveryError("SMTP text/credential encoding failed.", "uncertain" if stage == "data" else "setup") from None
     except (OSError, smtplib.SMTPException):
         raise DeliveryError("SMTP connection interrupted", "uncertain" if stage == "data" else "temporary") from None
     finally:
@@ -560,15 +575,14 @@ def due(row: Row, channel: str, rows: list[Row], now: datetime, *, allow_unsched
                    or allow_unscheduled and channel == "email" and scheduled_day is None)
     return (row[f"{channel}_status"] in {"new", "scheduled"}
             and schedule_ok
-            and int(row[f"{channel}_attempts"]) < MAX_ATTEMPTS
-            and local_day(row[f"{channel}_last_attempt_at"]) != now.astimezone(LOCAL).date()
             and not held_reason(row, channel, rows))
 
 
 def day_usage(rows: list[Row], channel: str, now: datetime) -> int:
     today = now.astimezone(LOCAL).date()
-    return sum(local_day(row[f"{channel}_last_attempt_at"]) == today
-               or local_day(row[f"{channel}_sent_at"]) == today for row in rows)
+    # Retry-later failures restore the row to unsent, so they do not use the cap.
+    return sum(row[f"{channel}_status"] in {"sent", "failed", "sending"}
+               and today in (local_day(row[f"{channel}_last_attempt_at"]), local_day(row[f"{channel}_sent_at"])) for row in rows)
 
 
 def counters(rows: list[Row], now: datetime, sent_run: Counter[str] | None = None,
@@ -585,6 +599,7 @@ def counters(rows: list[Row], now: datetime, sent_run: Counter[str] | None = Non
         result[f"{'Email' if channel == 'email' else 'SMS'} failures"] = failed_run[channel]
         result[f"Remaining {'email' if channel == 'email' else 'SMS'} contacts"] = sum(
             row[f"{channel}_status"] in {"new", "scheduled"} and not held_reason(row, channel, rows) for row in rows)
+    result["Skipped: call noted"] = sum(bool(CALL_NOTE.search(row["details"])) for row in rows)
     result["Unconfirmed phone contacts"] = sum(row["contact_type"] == "phone" and not row["contact_group"].strip() for row in rows)
     result["Manual-review sending states"] = sum(row[f"{channel}_status"] == "sending" for row in rows for channel in CHANNELS)
     return result
@@ -594,7 +609,7 @@ def print_counters(result: dict[str, int], mode: str) -> None:
     print("Mode: " + mode)
     for label in ("Emails sent today", "SMS sent today", "Emails sent this run", "SMS sent this run",
                   "Email failures", "SMS failures", "Remaining email contacts", "Remaining SMS contacts",
-                  "Unconfirmed phone contacts", "Manual-review sending states"):
+                  "Skipped: call noted", "Unconfirmed phone contacts", "Manual-review sending states"):
         print(f"{label}: {result[label]}")
 
 
@@ -616,7 +631,8 @@ def matches_bias(row: Row, bias: tuple[str, ...]) -> bool:
 def run_messages(path: Path, *, port: int = 1026, sender: str = "research@example.invalid",
               clock: Callable[[], datetime] | None = None, channels: tuple[str, ...] = CHANNELS,
               sms_port: int | None = None, smtp: dict[str, str] | None = None,
-              sms_gateway: dict[str, str] | None = None, bias: tuple[str, ...] = ()) -> dict[str, int]:
+              sms_gateway: dict[str, str] | None = None, bias: tuple[str, ...] = (),
+              pause: Callable[[], None] | None = None) -> dict[str, int]:
     if (not channels or any(channel not in CHANNELS for channel in channels)
             or ("email" in channels and (not normalize_email(sender) or not 1 <= port <= 65535))):
         raise ValueError("Invalid local delivery configuration.")
@@ -635,6 +651,7 @@ def run_messages(path: Path, *, port: int = 1026, sender: str = "research@exampl
     path = workspace_path(str(path))
     sent_run: Counter[str] = Counter()
     failed_run: Counter[str] = Counter()
+    retry_run: Counter[str] = Counter()
     with single_writer(workspace_path("data/contacts.lock")):
         store = ContactFile(path)
         if not any_real:
@@ -643,61 +660,83 @@ def run_messages(path: Path, *, port: int = 1026, sender: str = "research@exampl
                 or any(r["source_domain"] == "example.invalid" or r["email"].endswith(".invalid") for r in store.rows)):
             raise ValueError("Real delivery requires the canonical real CONTACTS_CSV=data/contacts.csv; mock history is refused.")
         subject, email_body, sms_body = load_templates()
-        for channel in channels:
-            if channel not in CHANNELS:
-                raise ValueError("Unknown channel.")
-            ordered = due_candidates(store.rows, channel, clock(), bias=bias)
-            for row in ordered:
-                now = clock()
-                if day_usage(store.rows, channel, now) >= DAILY_CAP:
-                    break
-                fallback_email = channel == "email" and not row["email_scheduled_at"]
-                if not matches_bias(row, bias) or not due(row, channel, store.rows, now, allow_unscheduled=fallback_email):
-                    continue
-                store.check_unchanged()
-                if fallback_email:
-                    row["email_scheduled_at"] = timestamp(now)
-                row[f"{channel}_status"] = "sending"
-                row[f"{channel}_attempts"] = str(int(row[f"{channel}_attempts"]) + 1)
-                row[f"{channel}_last_attempt_at"] = timestamp(now)
-                row[f"{channel}_last_error"] = "Submission in progress; if interrupted, review manually before resetting."
-                store.save()
-                event: dict[str, object] = {"id": row["id"], "channel": channel, "at": timestamp(now), "state": "sending"}
-                append_log(path.parent / "attempts.jsonl", event)
-                try:
-                    if channel == "sms":
-                        receipt = send_sms(row["phone"], sms_body, capture=path.parent / "sms-capture.jsonl", mock_port=sms_port,
-                                           gateway=sms_gateway if sms_real else None)
-                    elif smtp is None:
-                        receipt = send_email_local(row["email"], sender, row["id"], port, template=(subject, email_body))
-                    else:
-                        receipt = send_email(row["email"], sender, row["id"], smtp, template=(subject, email_body))
-                except DeliveryError as error:
-                    row[f"{channel}_last_error"] = str(error)[:300]
-                    if error.kind == "uncertain":
-                        row[f"{channel}_last_error"] = "Delivery uncertain; manual review required. " + str(error)[:200]
-                    elif error.kind == "temporary" and int(row[f"{channel}_attempts"]) < MAX_ATTEMPTS:
-                        row[f"{channel}_status"] = "scheduled"
-                    else:
-                        row[f"{channel}_status"] = "failed"
-                    failed_run[channel] += 1
-                    event.update(state=row[f"{channel}_status"], error_kind=error.kind)
+        # Random picks per channel, alternated (email, SMS, email...) with a random pause between.
+        picks = [due_candidates(store.rows, channel, clock(), bias=bias) for channel in channels]
+        queue = [(channel, row) for group in zip_longest(*picks) for channel, row in zip(channels, group) if row is not None]
+        stopped: dict[str, str] = {}
+        streak: Counter[str] = Counter()
+        sends = 0
+        for channel, row in queue:
+            if channel in stopped:
+                continue
+            if sends and pause:
+                pause()
+            sends += 1
+            now = clock()
+            store.check_unchanged()
+            before = {key: row[key] for key in (f"{channel}_status", f"{channel}_attempts", f"{channel}_scheduled_at",
+                                                f"{channel}_last_attempt_at", f"{channel}_last_error")}
+            if channel == "email" and not row["email_scheduled_at"]:
+                row["email_scheduled_at"] = timestamp(now)
+            row[f"{channel}_status"] = "sending"
+            row[f"{channel}_attempts"] = str(int(row[f"{channel}_attempts"]) + 1)
+            row[f"{channel}_last_attempt_at"] = timestamp(now)
+            row[f"{channel}_last_error"] = "Submission in progress; if interrupted, review manually before resetting."
+            store.save()
+            event: dict[str, object] = {"id": row["id"], "channel": channel, "at": timestamp(now), "state": "sending"}
+            append_log(path.parent / "attempts.jsonl", event)
+            try:
+                if channel == "sms":
+                    receipt = send_sms(row["phone"], sms_body, capture=path.parent / "sms-capture.jsonl", mock_port=sms_port,
+                                       gateway=sms_gateway if sms_real else None)
+                elif smtp is None:
+                    receipt = send_email_local(row["email"], sender, row["id"], port, template=(subject, email_body))
                 else:
-                    row[f"{channel}_status"] = "sent"
-                    row[f"{channel}_sent_at"] = timestamp(clock())
-                    row[f"{channel}_last_error"] = ""
-                    row["contacted"] = "true"
-                    row["contacted_at"] = row[f"{channel}_sent_at"]
-                    row["status"] = "sent"
-                    sent_run[channel] += 1
-                    event.update(state="sent", receipt=receipt)
-                    if channel == "sms" and sms_real:
-                        event.update(transport="smsgate", acceptance="queued; not handset delivery confirmation")
-                store.save()
-                append_log(path.parent / "attempts.jsonl", event)
+                    receipt = send_email(row["email"], sender, row["id"], smtp, template=(subject, email_body))
+            except DeliveryError as error:
+                message = str(error)[:300]
+                if error.kind in {"temporary", "setup"}:
+                    row.update(before)  # Back to unsent, exactly as before; a later run tries again.
+                    row[f"{channel}_last_error"] = message
+                    streak[channel] += 1
+                    retry_run[channel] += 1
+                    if error.kind == "setup" or streak[channel] >= 2:
+                        stopped[channel] = message
+                elif error.kind == "uncertain":
+                    row[f"{channel}_last_error"] = "Delivery uncertain; manual review required. " + message[:200]
+                    failed_run[channel] += 1
+                    stopped[channel] = "delivery uncertain; review the sending row before rerunning"
+                else:
+                    row[f"{channel}_status"], row[f"{channel}_last_error"] = "failed", message  # bad address/number
+                    streak[channel] = 0
+                    failed_run[channel] += 1
+                event.update(state=row[f"{channel}_status"], error_kind=error.kind)
+            else:
+                row[f"{channel}_status"] = "sent"
+                row[f"{channel}_sent_at"] = timestamp(clock())
+                row[f"{channel}_last_error"] = ""
+                row["contacted"] = "true"
+                row["contacted_at"] = row[f"{channel}_sent_at"]
+                row["status"] = "sent"
+                streak[channel] = 0
+                sent_run[channel] += 1
+                event.update(state="sent", receipt=receipt)
+                if channel == "sms" and sms_real:
+                    event.update(transport="smsgate", acceptance="queued; not handset delivery confirmation")
+            store.save()
+            append_log(path.parent / "attempts.jsonl", event)
         result = counters(store.rows, clock(), sent_run, failed_run)
         print_counters(result, "CONFIGURED REAL DELIVERY" if any_real else "MAILPIT / SMS MOCK")
+        for channel in channels:
+            print(f"{channel}: left unsent for a later run: {retry_run[channel]}; failed: {failed_run[channel]}"
+                  + (f"; stopped early: {stopped[channel]}" if channel in stopped else ""))
         return result
+
+
+def pause_between() -> None:
+    seconds = random.randint(*PAUSE_SECONDS)
+    print(f"Waiting {seconds}s before the next message...", flush=True)
+    time.sleep(seconds)
 
 
 run_local = run_messages  # Existing local walkthroughs share the same state machine.
@@ -886,7 +925,8 @@ def main(argv: list[str] | None = None) -> int:
         run_messages(path, sender=values.get("RESEARCH_EMAIL_FROM", "research@example.invalid"), smtp=values, channels=channels,
                      sms_port=sms_mock_port(values) if mode == "mock" and "sms" in channels else None,
                      sms_gateway=values if mode == "smsgate" and "sms" in channels else None,
-                     clock=(lambda: fixed) if fixed else None, bias=bias)
+                     clock=(lambda: fixed) if fixed else None, bias=bias,
+                     pause=pause_between if path.samefile(workspace_path("data/contacts.csv")) else None)
         return 0
     except (OSError, ValueError) as error:
         print(f"Outreach stopped: {error}")

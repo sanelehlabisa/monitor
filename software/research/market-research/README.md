@@ -554,6 +554,8 @@ The pending queue remains visible; a bounded run is not complete web coverage.
 | 71.11 | Sender/TLS/DNS readiness | Provider/signing remain unverified |
 | 71.10.6 | Android SMSGate adapter | [Task 109 results](../../../agents/work/109-android-sms-gateway/changes.md), verified |
 | 71.10.8 | Random daily selection | [Task 110 results](../../../agents/work/110-random-daily-outreach/changes.md), verified |
+| 71.10.9 | Details bias | [Task 139](../../../agents/work/139-research-details-bias/prompt.md): optional AND filter |
+| 71.10.10 | Calls, pacing, failures | [Task 140](../../../agents/work/140-sender-calls-delays-failures/prompt.md): call-noted rows skipped; paced, simpler failures |
 | 71.8 | Survey | Later |
 
 Two Python scripts remain: `pipeline.py` collects/imports; `send_due_messages.py`
@@ -573,9 +575,9 @@ The normal command reads **this folder's .env**, processes due contacts, saves
 before/after each attempt and exits. It never reads the app .env or inherited
 SMTP secrets. Current defaults use Mailpit, the local SMS HTTP mock and a fresh
 fictional CSV at `data/local-test/task108/contacts.csv`. That fixture contains
-ten emails and ten confirmed fictional phone-only contacts; its first run sends
-up to five of each. Same-day repeats send zero after the cap; the next day can
-send the remaining contacts. Do not reset sent rows to repeat a demo.
+ten emails and ten confirmed fictional phone-only contacts; the current cap is
+seven attempts per channel per day. Same-day repeats stop after the cap; the
+next day can send the remaining contacts. Do not reset sent rows to repeat a demo.
 
 - Mailpit inbox: http://127.0.0.1:8026
 - SMS captures: http://127.0.0.1:8086/messages
@@ -599,6 +601,24 @@ Optional commands:
 # Optional configuration inspection; no authentication or sending.
 .venv/Scripts/python.exe send_due_messages.py --check-setup
 ```
+
+To narrow the random pool, match **all** terms in each row's `details` (case
+insensitive). Comma-separated and space-separated terms both work; quote a
+multi-word term. This applies to email and SMS, including the blank-date email
+fallback. Existing contact holds still apply. It does not edit or permanently
+skip unmatched CSV rows. Preview is read-only and shows the filtered due count;
+the other totals remain global.
+
+```sh
+.venv/Scripts/python.exe send_due_messages.py --preview --bias "UKZN,Howard"
+# Later, when ready to send on a chosen channel:
+.venv/Scripts/python.exe send_due_messages.py --channel sms --bias UKZN Howard
+```
+
+Omit `--bias` for the original random selection. An all-empty bias is rejected;
+`--report` and setup checks do not take a bias because they do not select contacts.
+At the 7 December read-only check, `UKZN,Howard` matched phone rows but no email
+rows; channel-specific eligibility and the daily cap still apply.
 
 ### Real email: update only the research .env
 
@@ -658,7 +678,7 @@ or redirects. HTTPS, if selected, requires valid certificate verification.
 # See eligible SMS count without contacting anyone.
 .venv/Scripts/python.exe send_due_messages.py --preview --channel sms
 
-# Send due, confirmed phone-only records, at most five/day.
+# Send due, confirmed phone-only records, at most seven/day.
 .venv/Scripts/python.exe send_due_messages.py --channel sms
 ```
 
@@ -671,8 +691,9 @@ uses only channels with real transports; explicit mock sends require mock data.
 The owner subsequently confirmed all 917 phone records for an SMS trial. Blank
 groups received stable per-phone identifiers and blank SMS dates became due on
 23 November 2026. The mobile-type check leaves 839 eligible and 78 held; the next
-SMS-only run selects at most five. Confirmation authorizes an attempt, not proof
-that a number can receive SMS. Existing email/contact history was not reset.
+SMS-only run selects at most seven under the current cap. Confirmation authorizes
+an attempt, not proof that a number can receive SMS. Existing email/contact
+history was not reset.
 
 For newly imported contacts, review context and confirm eligibility, then set
 contact_group and an aware UTC sms_scheduled_at date. Blank groups/dates still
@@ -692,9 +713,16 @@ uses offline capture. Changing SMS configuration never resets sent email history
 
 ### Dates, caps and restart safety
 
-- Hard maximum **five attempted contacts per channel per local day**, including
-  failed/reserved attempts, across repeated invocations. Each row gets at most
-  one automatic attempt/day and three total safe attempts.
+- Hard maximum **seven contacts per channel per local day** (sent, failed or held
+  for review), across repeated invocations. Real runs alternate email, SMS, email...
+  with a random 60-240 s pause (`PAUSE_SECONDS`); mocks do not wait.
+- [Task 140](../../../agents/work/140-sender-calls-delays-failures/prompt.md): a row
+  whose `details` contain `call=` (any value, any case) is never messaged, nor is
+  anyone in its `contact_group`. Retry-later failures (network, busy server) restore
+  the row to unsent; two in a row stop that channel for the run. Only a refused
+  recipient/number marks `failed`. Login/provider/DATA refusals also stop the channel
+  but leave the contact untouched. A lost connection after submission stays `sending`
+  for manual review so nobody is messaged twice. No attempt limit per row.
 - No working-hour or weekday restriction. Weekends, mornings and nights work.
 - Saved `email_scheduled_at` / `sms_scheduled_at` values are aware UTC timestamps,
   but eligibility uses their **Africa/Johannesburg calendar date**. A contact
